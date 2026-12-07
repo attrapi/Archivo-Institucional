@@ -182,6 +182,21 @@ tr.total-row:hover td{background:var(--ink-soft)}
 .mx-year-stat b{display:block;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;color:var(--ink)}
 .mx-year-stat span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted);margin-top:4px;line-height:1.35}
 .mx-year-go{margin-top:18px;font-size:12px;font-weight:600;color:var(--accent)}
+/* Pantalla intermedia: mismas tarjetas, pero el titular es un nombre y no un
+   año. El antetítulo lleva la parte común ("Transferencias primarias") para
+   que el nombre propio quede en el renglón grande. */
+.mx-year-kicker{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-muted);margin-bottom:8px}
+.mx-year-title{font-family:'Fraunces',serif;font-size:27px;font-weight:500;line-height:1.15;color:var(--accent);letter-spacing:-.01em}
+/* Apartado aún sin matriz cargada: conserva el relieve y el lugar en la
+   retícula, pero no responde al clic ni promete un destino. */
+.mx-year.is-soon{cursor:default}
+.mx-year.is-soon:hover{border-color:var(--border);transform:none;
+  box-shadow:0 4px 0 var(--border-s),0 6px 14px rgba(26,22,18,.07)}
+.mx-year.is-soon:active{transform:none;
+  box-shadow:0 4px 0 var(--border-s),0 6px 14px rgba(26,22,18,.07)}
+.mx-year.is-soon .mx-year-title{color:var(--ink)}
+.mx-year-go.is-soon{color:var(--ink-muted);font-weight:500}
+.mx-sections-nav{display:flex;justify-content:flex-end;margin-bottom:16px;padding-bottom:3px}
 
 .mx-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:10px;padding:10px 12px;background:var(--bg-w);border:1px solid var(--border);border-radius:6px}
 .mx-nav{display:flex;justify-content:flex-end;gap:10px;margin-bottom:18px;padding-bottom:3px}
@@ -953,6 +968,9 @@ body.report-mode #tab-resumen{display:block !important}
 
     <!-- Selector de año -->
     <div id="mx-picker"></div>
+
+    <!-- Selector de apartado dentro del año -->
+    <div id="mx-sections" style="display:none"></div>
 
     <!-- Explorador -->
     <div id="mx-explorer" style="display:none">
@@ -2187,6 +2205,26 @@ const MATRICES = {
   }
 };
 
+// Apartados de cada año. Un año ya no abre el explorador de golpe: primero
+// se elige de qué tipo de transferencia primaria se quiere ver el inventario.
+// 'contratos' todavía no tiene matriz publicada, así que la tarjeta existe
+// pero no lleva a ningún lado: en cuanto haya archivo de Drive, basta
+// agregarle id/gid en MATRICES y quitarle pendiente:true.
+const MX_SECCIONES = {
+  ua: {
+    kicker:'Transferencias primarias de las',
+    titulo:'Unidades administrativas',
+    corto:'Unidades administrativas'
+  },
+  contratos: {
+    kicker:'Transferencias primarias de',
+    titulo:'Contratos',
+    corto:'Contratos',
+    nota:'Inventarios de transferencia primaria de contratos',
+    pendiente:true
+  }
+};
+
 // Niveles del árbol, en orden de descenso.
 const MX_LEVELS = [
   {key:'ua',    label:'Unidad Administrativa'},
@@ -2200,7 +2238,7 @@ const MX_LEVELS = [
 const mxKey = s => String(s||'').toUpperCase().normalize('NFD')
   .replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]+/g,' ').trim();
 
-const mxState = { year:null, rows:[], path:[], q:'', filters:{}, limit:60, detail:null };
+const mxState = { year:null, section:null, rows:[], path:[], q:'', filters:{}, limit:60, detail:null };
 const mxCache = {};
 const MX_PAGE = 60;
 
@@ -2301,7 +2339,9 @@ function mxScrollToResults(){
 // ── Pantalla 1 · tarjetas por año ─────────────────────
 async function mxShowPicker(){
   mxState.year = null;
+  mxState.section = null;
   document.getElementById('mx-explorer').style.display = 'none';
+  document.getElementById('mx-sections').style.display = 'none';
   document.getElementById('mx-head-right').textContent = '';
   const box = document.getElementById('mx-picker');
   box.style.display = 'block';
@@ -2324,14 +2364,69 @@ async function mxShowPicker(){
           <div class="mx-year-stat"><b>${fmtS(t.folios)}</b><span>Folios</span></div>
           <div class="mx-year-stat"><b>${fmt(t.tps)}</b><span>Transferencias</span></div>
         </div>
-        <div class="mx-year-go">Explorar →</div>
+        <div class="mx-year-go">Ver apartados →</div>
       </button>`;
     }).join('') + '</div>';
     box.querySelectorAll('.mx-year').forEach(b=>
-      b.addEventListener('click', ()=> mxOpen(b.dataset.year)));
+      b.addEventListener('click', ()=> mxShowSections(b.dataset.year)));
   } catch(err){
     box.innerHTML = '<p class="empty-state">⚠ No se pudieron cargar las matrices: ' + mxEsc(err.message) + '</p>';
   }
+}
+
+// ── Pantalla 1.5 · apartados del año ───────────────────
+// Las mismas tarjetas del selector de año, un escalón más abajo: qué
+// inventario del año se quiere consultar.
+function mxShowSections(year){
+  mxState.year = year;
+  mxState.section = null;
+  document.getElementById('mx-picker').style.display = 'none';
+  document.getElementById('mx-explorer').style.display = 'none';
+  const box = document.getElementById('mx-sections');
+  box.style.display = 'block';
+  document.getElementById('mx-head-right').innerHTML =
+    'Matriz ' + year + ' <span class="live"><span class="live-dot"></span>en vivo</span>';
+
+  const rows = mxCache[year] || [];
+  const t = mxTotals(rows);
+  const grupos = new Set(rows.map(r=>mxKey(r[MX_LEVELS[0].key])).filter(Boolean)).size;
+  // Un apartado sin matriz propia no puede mostrar cifras: deja los mismos
+  // cinco huecos con guión para que las dos tarjetas midan igual.
+  const stats = (vals) => `<div class="mx-year-stats">
+          <div class="mx-year-stat"><b>${vals[0]}</b><span>Grupos</span></div>
+          <div class="mx-year-stat"><b>${vals[1]}</b><span>Expedientes</span></div>
+          <div class="mx-year-stat"><b>${vals[2]}</b><span>Cajas</span></div>
+          <div class="mx-year-stat"><b>${vals[3]}</b><span>Folios</span></div>
+          <div class="mx-year-stat"><b>${vals[4]}</b><span>Transferencias</span></div>
+        </div>`;
+
+  const tarjeta = (key, i) => {
+    const sec = MX_SECCIONES[key];
+    const cifras = sec.pendiente
+      ? stats(['—','—','—','—','—'])
+      : stats([fmt(grupos), fmt(t.exp), fmt(t.cajas), fmtS(t.folios), fmt(t.tps)]);
+    const nota = sec.pendiente ? sec.nota + ' · ' + year : MATRICES[year].sub;
+    return `<button class="mx-year${sec.pendiente?' is-soon':''}" style="--i:${i}" data-sec="${key}"
+        ${sec.pendiente?'aria-disabled="true"':''}>
+        <div class="mx-year-kicker">${mxEsc(sec.kicker)}</div>
+        <div class="mx-year-title">${mxEsc(sec.titulo)}</div>
+        <div class="mx-year-name">${mxEsc(nota)}</div>
+        ${cifras}
+        <div class="mx-year-go${sec.pendiente?' is-soon':''}">${sec.pendiente?'En preparaci\u00f3n':'Explorar →'}</div>
+      </button>`;
+  };
+
+  box.innerHTML = `<div class="mx-sections-nav">
+      <button class="mx-btn relieve" id="mx-sections-back">← Volver a Matrices</button>
+    </div>
+    <div class="mx-years">${tarjeta('ua',0)}${tarjeta('contratos',1)}</div>`;
+
+  box.querySelector('#mx-sections-back').addEventListener('click', mxShowPicker);
+  box.querySelectorAll('.mx-year[data-sec]').forEach(b=>{
+    const sec = MX_SECCIONES[b.dataset.sec];
+    if (sec.pendiente) return;   // a propósito sin destino por ahora
+    b.addEventListener('click', ()=> mxOpen(year, b.dataset.sec));
+  });
 }
 
 async function mxLoad(year){
@@ -2346,8 +2441,9 @@ async function mxLoad(year){
 }
 
 // ── Pantalla 2 · explorador ───────────────────────────
-function mxOpen(year){
+function mxOpen(year, section){
   mxState.year = year;
+  mxState.section = section || 'ua';
   mxState.rows = mxCache[year];
   mxState.path = [];
   mxState.q = '';
@@ -2355,6 +2451,7 @@ function mxOpen(year){
   mxState.detail = null;
   mxState.limit = MX_PAGE;
   document.getElementById('mx-picker').style.display = 'none';
+  document.getElementById('mx-sections').style.display = 'none';
   document.getElementById('mx-explorer').style.display = 'block';
   document.getElementById('mx-q').value = '';
   document.getElementById('mx-head-right').innerHTML =
@@ -2419,9 +2516,12 @@ function mxRender(){
   const t = mxTotals(rows);
 
   // Migas de pan
+  const secActual = MX_SECCIONES[mxState.section] || MX_SECCIONES.ua;
   const crumbs = ['<button class="mx-crumb" data-level="-1">Matrices</button>',
                   '<span class="mx-sep">›</span>',
-                  `<button class="mx-crumb${mxState.path.length||mxState.detail?'':' current'}" data-level="0">${mxState.year}</button>`];
+                  `<button class="mx-crumb" data-level="-2">${mxState.year}</button>`,
+                  '<span class="mx-sep">›</span>',
+                  `<button class="mx-crumb${mxState.path.length||mxState.detail?'':' current'}" data-level="0">${mxEsc(secActual.corto)}</button>`];
   mxState.path.forEach((p,i)=>{
     const last = i===mxState.path.length-1 && !mxState.detail;
     crumbs.push('<span class="mx-sep">›</span>',
@@ -2435,6 +2535,7 @@ function mxRender(){
     b.addEventListener('click', ()=>{
       const lv = +b.dataset.level;
       if (lv === -1) { mxShowPicker(); return; }
+      if (lv === -2) { mxShowSections(mxState.year); return; }
       conTransicion(()=>{
         mxState.path = mxState.path.slice(0, lv);
         mxState.detail = null;
@@ -2448,8 +2549,8 @@ function mxRender(){
   const destino = mxState.detail
     ? 'la lista'
     : (mxState.path.length
-        ? (mxState.path.length > 1 ? trunc(mxState.path[mxState.path.length-2].label, 26) : mxState.year)
-        : 'Matrices');
+        ? (mxState.path.length > 1 ? trunc(mxState.path[mxState.path.length-2].label, 26) : secActual.corto)
+        : mxState.year);
   document.getElementById('mx-back').textContent = '← Volver a ' + destino;
 
   // Los selectores se recalculan en cada vista para ofrecer solo lo que existe
@@ -2617,8 +2718,8 @@ function mxRenderDetail(body){
     </div>`;
 }
 
-// Sube un escalón: del detalle a la lista, de un nivel al anterior y,
-// desde la raíz del año, de vuelta a las tarjetas 2025 / 2026.
+// Sube un escalón: del detalle a la lista, de un nivel al anterior y, desde la
+// raíz del apartado, de vuelta a los apartados del año.
 function mxBack(){
   if (mxState.detail){ conTransicion(()=>{ mxState.detail = null; mxRender(); }); return; }
   if (mxState.path.length){
@@ -2629,7 +2730,7 @@ function mxBack(){
     });
     return;
   }
-  mxShowPicker();
+  mxShowSections(mxState.year);
 }
 
 
