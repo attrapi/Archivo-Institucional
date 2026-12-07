@@ -958,7 +958,7 @@ body.report-mode #tab-resumen{display:block !important}
 <!-- ═══ TAB: MATRICES ═══ -->
 <div class="tab-panel" id="tab-matrices">
   <section class="panel">
-    <div class="sec-head">
+    <div class="sec-head" id="mx-anchor">
       <div>
         <div class="sec-title">Matrices</div>
         <div class="sec-sub">Inventarios de transferencia primaria · consulta por unidad, área, serie y expediente</div>
@@ -2336,6 +2336,19 @@ function mxScrollToResults(){
   window.scrollTo({ top:Math.max(0,y), behavior:'smooth' });
 }
 
+// Al entrar a un apartado el encuadre es otro: en vez de dejar los KPIs bajo
+// las barras, sube hasta el borde superior de la palabra “Matrices”, de modo
+// que el título, el buscador, los filtros, la ruta y el inicio de la lista
+// queden a la vista de una sola vez. Vale para cualquier año y apartado.
+function mxScrollToHead(){
+  const ancla = document.getElementById('mx-anchor');
+  if (!ancla) return;
+  const fijo = (document.querySelector('.topbar')?.offsetHeight || 0)
+             + (document.querySelector('.tab-bar-wrap')?.offsetHeight || 0);
+  const y = ancla.getBoundingClientRect().top + window.scrollY - fijo - 12;
+  window.scrollTo({ top:Math.max(0,y), behavior:'smooth' });
+}
+
 // ── Pantalla 1 · tarjetas por año ─────────────────────
 async function mxShowPicker(){
   mxState.year = null;
@@ -2457,9 +2470,9 @@ function mxOpen(year, section){
   document.getElementById('mx-head-right').innerHTML =
     'Matriz ' + year + ' <span class="live"><span class="live-dot"></span>en vivo</span>';
   mxRender();
-  // Al entrar a un año faltaba este ajuste: la vista quedaba desplazada
-  // mientras los niveles siguientes sí se acomodaban.
-  mxScrollToResults();
+  // Al abrir el apartado, el encabezado “Matrices” queda pegado a las barras:
+  // desde ahí se alcanza a leer todo el explorador sin subir a mano.
+  mxScrollToHead();
 }
 
 // Filas vigentes para alimentar un selector: la rama del árbol, la búsqueda y
