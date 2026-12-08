@@ -976,10 +976,10 @@ body.report-mode #tab-resumen{display:block !important}
     <div id="mx-explorer" style="display:none">
       <div class="mx-toolbar">
         <input class="search-box" id="mx-q" type="text" placeholder="Filtra al escribir…" title="Busca en nombre del expediente, descripción y código de clasificación">
-        <select class="mx-select" id="mx-f-ua"></select>
-        <select class="mx-select" id="mx-f-area"></select>
-        <select class="mx-select" id="mx-f-serie"></select>
-        <select class="mx-select" id="mx-f-valor"></select>
+        <select class="mx-select" id="mx-f-1"></select>
+        <select class="mx-select" id="mx-f-2"></select>
+        <select class="mx-select" id="mx-f-3"></select>
+        <select class="mx-select" id="mx-f-4"></select>
         <div class="mx-actions">
           <button class="mx-btn" id="mx-clear">Limpiar</button>
           <button class="mx-btn relieve" id="mx-pdf">Gráfica PDF</button>
@@ -2181,72 +2181,125 @@ async function loadAll() {
 // MATRICES · explorador de inventarios de transferencia
 // ═══════════════════════════════════════════════════════
 
-// Cada matriz vive en su propio archivo de Drive y se lee en vivo:
-// lo que se actualice allá se refleja aquí sin tocar código.
+// Cada matriz vive en su propio archivo de Drive y se lee en vivo: lo que se
+// actualice allá se refleja aquí sin tocar código. Un apartado por año; para
+// sumar otro basta agregarle aquí su archivo. Dos formas de apuntar a la hoja:
+//   · id + gid  → hoja compartida con enlace (se lee por gviz)
+//   · url       → hoja publicada en la web como CSV (Archivo ▸ Publicar)
 const MATRICES = {
-  '2025': {
-    id:'1HZprwUy8cdIW-HCHEh60jKWi0Z0cAili',
-    gid:'1061379097',
-    sub:'Transferencias primarias 01/2025 a 20/2025',
-    alias:{}
+  ua: {
+    '2025': {
+      id:'1HZprwUy8cdIW-HCHEh60jKWi0Z0cAili',
+      gid:'1061379097',
+      sub:'Transferencias primarias 01/2025 a 20/2025',
+      alias:{}
+    },
+    '2026': {
+      id:'1rNGrOxb9-c1lmqYB08GExo-lJPQbqIWM',
+      gid:'2033290808',
+      sub:'Transferencias primarias 01/2026 a 47/2026',
+      // Reorganización 2026: las Direcciones Generales pasaron a Unidades y la
+      // matriz conserva ambos nombres. Se unifican para que el árbol no muestre
+      // la misma área dos veces. Borra una línea si prefieres verlas separadas.
+      alias:{
+        'DIRECCION GENERAL DE ECONOMIA INFORMACION Y REGULACION FERROVIARIA':'UNIDAD DE ECONOMÍA, INFORMACIÓN Y REGULACIÓN FERROVIARIA',
+        'UNIDAD GENERAL DE ECONOMIA INFORMACION Y REGULACION FERROVIARIA'   :'UNIDAD DE ECONOMÍA, INFORMACIÓN Y REGULACIÓN FERROVIARIA',
+        'DIRECCION GENERAL DE ASUNTOS JURIDICOS'                            :'UNIDAD DE ASUNTOS JURÍDICOS'
+      }
+    }
   },
-  '2026': {
-    id:'1rNGrOxb9-c1lmqYB08GExo-lJPQbqIWM',
-    gid:'2033290808',
-    sub:'Transferencias primarias 01/2026 a 47/2026',
-    // Reorganización 2026: las Direcciones Generales pasaron a Unidades y la
-    // matriz conserva ambos nombres. Se unifican para que el árbol no muestre
-    // la misma área dos veces. Borra una línea si prefieres verlas separadas.
-    alias:{
-      'DIRECCION GENERAL DE ECONOMIA INFORMACION Y REGULACION FERROVIARIA':'UNIDAD DE ECONOMÍA, INFORMACIÓN Y REGULACIÓN FERROVIARIA',
-      'UNIDAD GENERAL DE ECONOMIA INFORMACION Y REGULACION FERROVIARIA'   :'UNIDAD DE ECONOMÍA, INFORMACIÓN Y REGULACIÓN FERROVIARIA',
-      'DIRECCION GENERAL DE ASUNTOS JURIDICOS'                            :'UNIDAD DE ASUNTOS JURÍDICOS'
+  contratos: {
+    '2025': {
+      url:'https://docs.google.com/spreadsheets/d/e/2PACX-1vSmM9IvkIr-e6Sh_x9gxxpeY9vkq7rEFyk2EE-faOFDS3rGUEVHm_cw8Gfvj4rSrg/pub?gid=38026936&single=true&output=csv',
+      alias:{}
+    },
+    '2026': {
+      url:'https://docs.google.com/spreadsheets/d/e/2PACX-1vTG2kaXFisNLMzB5LI6iwQ9hNKyHIVCbwtRP6zccmGXJ2VObC6FSJnsm7Ez_UFhWQ/pub?gid=1674102023&single=true&output=csv',
+      // Misma reorganización que arriba: la matriz de contratos trae las dos
+      // formas de nombrar a Construcción. Borra la línea para verlas aparte.
+      alias:{
+        'DIRECCION GENERAL DE CONSTRUCCION':'UNIDAD DE CONSTRUCCIÓN'
+      }
     }
   }
 };
 
-// Apartados de cada año. Un año ya no abre el explorador de golpe: primero
-// se elige de qué tipo de transferencia primaria se quiere ver el inventario.
-// 'contratos' todavía no tiene matriz publicada, así que la tarjeta existe
-// pero no lleva a ningún lado: en cuanto haya archivo de Drive, basta
-// agregarle id/gid en MATRICES y quitarle pendiente:true.
+// Años con matriz, en el orden en que se muestran.
+const MX_ANIOS = ['2025', '2026'];
+
+// Apartados de cada año. Un año no abre el explorador de golpe: primero se
+// elige de qué tipo de transferencia primaria se quiere ver el inventario.
+// Cada apartado baja por sus propios niveles y ofrece sus propios filtros:
+// la matriz de contratos trae una columna más, Contratista, que es justo por
+// donde se busca un contrato; en cambio su serie documental es casi siempre
+// "CONTROL DE CONTRATOS", así que ahí no vale como escalón y se queda como
+// filtro. El resto de la interfaz es idéntico en los dos.
 const MX_SECCIONES = {
   ua: {
     kicker:'Transferencias primarias de las',
     titulo:'Unidades administrativas',
-    corto:'Unidades administrativas'
+    corto:'Unidades administrativas',
+    niveles:[
+      {key:'ua',    label:'Unidad Administrativa'},
+      {key:'area',  label:'Área Generadora'},
+      {key:'serie', label:'Serie Documental'},
+      {key:'tp',    label:'Transferencia'}
+    ],
+    filtros:[
+      ['ua',    'Todas las unidades'],
+      ['area',  'Todas las áreas'],
+      ['serie', 'Todas las series'],
+      ['valor', 'Todos los valores']
+    ]
   },
   contratos: {
     kicker:'Transferencias primarias de',
     titulo:'Contratos',
     corto:'Contratos',
-    nota:'Inventarios de transferencia primaria de contratos',
-    pendiente:true
+    subBase:'Transferencias primarias de contratos',
+    niveles:[
+      {key:'ua',          label:'Unidad Administrativa'},
+      {key:'area',        label:'Área Generadora'},
+      {key:'contratista', label:'Contratista'},
+      {key:'tp',          label:'Transferencia'}
+    ],
+    filtros:[
+      ['ua',          'Todas las unidades'],
+      ['area',        'Todas las áreas'],
+      ['contratista', 'Todos los contratistas'],
+      ['serie',       'Todas las series']
+    ]
   }
 };
 
-// Niveles del árbol, en orden de descenso.
-const MX_LEVELS = [
-  {key:'ua',    label:'Unidad Administrativa'},
-  {key:'area',  label:'Área Generadora'},
-  {key:'serie', label:'Serie Documental'},
-  {key:'tp',    label:'Transferencia'}
-];
+// Niveles del apartado abierto (o de uno en concreto, para las tarjetas).
+function mxNiveles(section){
+  return (MX_SECCIONES[section || mxState.section] || MX_SECCIONES.ua).niveles;
+}
 
 // Clave canónica: ignora acentos, mayúsculas, comas y espacios dobles, de modo
 // que "VERIFICACIÓN SUPERVISIÓN" y "VERIFICACIÓN, SUPERVISIÓN" sean la misma rama.
 const mxKey = s => String(s||'').toUpperCase().normalize('NFD')
   .replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]+/g,' ').trim();
 
-const mxState = { year:null, section:null, rows:[], path:[], q:'', filters:{}, limit:60, detail:null };
+const mxState = { year:null, section:null, rows:[], path:[], q:'', filters:{},
+                  limit:60, detail:null, conFolios:true };
 const mxCache = {};
 const MX_PAGE = 60;
+// Una matriz por apartado y año: la clave de caché las distingue.
+const mxCK = (section, year) => section + '|' + year;
+const mxRows = (section, year) => mxCache[mxCK(section, year)] || [];
+// Hay matrices que no llevan folios (la de contratos no los registra). Donde
+// se mostraría un cero que no significa "ninguno" va un guión.
+const mxTieneFolios = rows => rows.some(r=>r.folios > 0);
 
-function mxParse(raw, year){
+function mxParse(raw, section, year){
   const hdr = (raw[0]||[]).map(h=>String(h||'').trim());
   const col = name => hdr.findIndex(h => mxKey(h).startsWith(mxKey(name)));
   const C = {
     sec:col('No. Sec'), tp:col('No. de Transferencia'), ua:col('Unidad Administrativa'),
+    // Solo la matriz de contratos trae esta columna; en las demás queda vacía.
+    contratista:col('Contratista'),
     area:col('Área Generadora'), seccion:col('Clave y nombre de la sección'),
     serie:col('Clave y Nombre de la Serie'),
     plazoT:col('Plazo de conservación archivo de trámite'),
@@ -2257,7 +2310,7 @@ function mxParse(raw, year){
     desc:col('Descripción'), fini:col('Fecha de inicio'), fcierre:col('Fecha de cierre'),
     original:col('Original'), copia:col('Copia'), folios:col('Folios')
   };
-  const alias = MATRICES[year].alias || {};
+  const alias = MATRICES[section][year].alias || {};
   const g = (r,i) => i<0 ? '' : String(r[i]??'').trim();
   const canon = v => alias[mxKey(v)] || v;
   const out = [];
@@ -2265,38 +2318,59 @@ function mxParse(raw, year){
     const r = raw[i];
     if (!r || !r.some(c=>String(c||'').trim()!=='')) continue;
     const o = {
-      year, i:out.length,
+      section, year, i:out.length,
       sec:g(r,C.sec), tp:g(r,C.tp), ua:canon(g(r,C.ua)), area:g(r,C.area),
+      contratista:g(r,C.contratista),
       seccion:g(r,C.seccion), serie:g(r,C.serie), plazoT:g(r,C.plazoT), plazoC:g(r,C.plazoC),
       valor:g(r,C.valor), totalCajas:g(r,C.totalCajas), expedientes:g(r,C.expedientes),
       caja:g(r,C.caja), codigo:g(r,C.codigo), nombre:g(r,C.nombre), desc:g(r,C.desc),
       fini:g(r,C.fini), fcierre:g(r,C.fcierre), original:g(r,C.original),
       copia:g(r,C.copia), folios:toNum(g(r,C.folios))
     };
-    o.hay = (o.nombre+' '+o.desc+' '+o.codigo+' '+o.tp+' '+o.caja+' '+o.serie+' '+o.ua+' '+o.area).toLowerCase();
+    o.hay = (o.nombre+' '+o.desc+' '+o.codigo+' '+o.tp+' '+o.caja+' '+o.serie+
+             ' '+o.ua+' '+o.area+' '+o.contratista).toLowerCase();
     out.push(o);
   }
   return out;
 }
 
+// Las cajas y las transferencias se cuentan sin repetir. La numeración se
+// reinicia en cada matriz --hay una 01/2025 de unidades y otra 01/2025 de
+// contratos--, así que la clave lleva de qué matriz viene: de lo contrario,
+// al sumar un año entero, dos transferencias distintas contarían como una.
 function mxTotals(rows){
   const cajas = new Set(), tps = new Set();
   let folios = 0;
   for (const r of rows){
-    if (r.caja) cajas.add(r.tp+'|'+r.caja);
-    if (r.tp) tps.add(r.tp);
+    const de = r.section + '|' + r.year + '|';
+    if (r.caja) cajas.add(de+r.tp+'|'+r.caja);
+    if (r.tp) tps.add(de+r.tp);
     folios += r.folios;
   }
   return { exp:rows.length, cajas:cajas.size, tps:tps.size, folios };
+}
+
+// Leyenda de una matriz: la que traiga escrita o, si no, el rango real de
+// transferencias que hay cargado, para que no se quede corta al crecer.
+function mxSub(section, year){
+  const cfg = (MATRICES[section] || {})[year] || {};
+  if (cfg.sub) return cfg.sub;
+  const base = MX_SECCIONES[section].subBase || 'Transferencias primarias';
+  const nums = mxRows(section, year).map(r=>r.tp).filter(Boolean);
+  if (!nums.length) return base;
+  const n = t => parseInt(String(t), 10) || 0;
+  const orden = [...new Set(nums)].sort((a,b)=> n(a)-n(b));
+  return base + ' ' + orden[0] + ' a ' + orden[orden.length-1];
 }
 
 // Filas que pasan la ruta del árbol + filtros + búsqueda.
 function mxFiltered(){
   const q = mxState.q.trim().toLowerCase();
   const f = mxState.filters;
+  const niveles = mxNiveles();
   return mxState.rows.filter(r=>{
     for (let i=0;i<mxState.path.length;i++){
-      if (mxKey(r[MX_LEVELS[i].key]) !== mxState.path[i].key) return false;
+      if (mxKey(r[niveles[i].key]) !== mxState.path[i].key) return false;
     }
     for (const k in f){ if (f[k] && mxKey(r[k]) !== f[k]) return false; }
     if (q && !r.hay.includes(q)) return false;
@@ -2360,31 +2434,52 @@ async function mxShowPicker(){
   box.style.display = 'block';
   box.innerHTML = '<div class="mx-spin"><div class="ring"></div> Cargando matrices…</div>';
 
-  try {
-    const years = Object.keys(MATRICES);
-    await Promise.all(years.map(y => mxLoad(y)));
-    box.innerHTML = '<div class="mx-years">' + years.map(y=>{
-      const t = mxTotals(mxCache[y]);
-      // Grupos del primer nivel del árbol: lo que se ve al entrar al año.
-      const grupos = new Set(mxCache[y].map(r=>mxKey(r[MX_LEVELS[0].key])).filter(Boolean)).size;
-      return `<button class="mx-year" style="--i:${y==='2025'?0:1}" data-year="${y}">
-        <div class="mx-year-num">${y}</div>
-        <div class="mx-year-name">${mxEsc(MATRICES[y].sub)}</div>
-        <div class="mx-year-stats">
-          <div class="mx-year-stat"><b>${fmt(grupos)}</b><span>Grupos</span></div>
-          <div class="mx-year-stat"><b>${fmt(t.exp)}</b><span>Expedientes</span></div>
-          <div class="mx-year-stat"><b>${fmt(t.cajas)}</b><span>Cajas</span></div>
-          <div class="mx-year-stat"><b>${fmtS(t.folios)}</b><span>Folios</span></div>
-          <div class="mx-year-stat"><b>${fmt(t.tps)}</b><span>Transferencias</span></div>
-        </div>
-        <div class="mx-year-go">Ver apartados →</div>
-      </button>`;
-    }).join('') + '</div>';
-    box.querySelectorAll('.mx-year').forEach(b=>
-      b.addEventListener('click', ()=> mxShowSections(b.dataset.year)));
-  } catch(err){
-    box.innerHTML = '<p class="empty-state">⚠ No se pudieron cargar las matrices: ' + mxEsc(err.message) + '</p>';
+  // Se piden todas las matrices a la vez --dos apartados por año-- y con
+  // allSettled: si una hoja falla, las demás igual se muestran en vez de
+  // dejar la pantalla en blanco.
+  const apartados = Object.keys(MX_SECCIONES);
+  const tareas = [];
+  for (const y of MX_ANIOS)
+    for (const sc of apartados)
+      if ((MATRICES[sc]||{})[y]) tareas.push({ sc, y, p:mxLoad(sc, y) });
+  const estados = await Promise.allSettled(tareas.map(t=>t.p));
+  const fallos = tareas.filter((t,i)=> estados[i].status === 'rejected');
+
+  if (fallos.length === tareas.length){
+    const causa = estados[0] && estados[0].reason ? estados[0].reason.message : 'sin respuesta';
+    box.innerHTML = '<p class="empty-state">⚠ No se pudieron cargar las matrices: ' + mxEsc(causa) + '</p>';
+    return;
   }
+
+  box.innerHTML = '<div class="mx-years">' + MX_ANIOS.map((y,i)=>{
+    // El año reúne sus apartados: las cifras son la suma de los dos.
+    const rows = apartados.flatMap(sc => mxRows(sc, y));
+    const t = mxTotals(rows);
+    const conFolios = mxTieneFolios(rows);
+    // La leyenda nombra los apartados que ese año tiene, no una lista fija.
+    const nombres = apartados.filter(sc => (MATRICES[sc]||{})[y])
+                             .map(sc => MX_SECCIONES[sc].corto.toLowerCase());
+    return `<button class="mx-year" style="--i:${i}" data-year="${y}">
+      <div class="mx-year-num">${y}</div>
+      <div class="mx-year-name">Transferencias primarias · ${mxEsc(nombres.join(' y '))}</div>
+      <div class="mx-year-stats">
+        <div class="mx-year-stat"><b>${fmt(nombres.length)}</b><span>Apartados</span></div>
+        <div class="mx-year-stat"><b>${fmt(t.exp)}</b><span>Expedientes</span></div>
+        <div class="mx-year-stat"><b>${fmt(t.cajas)}</b><span>Cajas</span></div>
+        <div class="mx-year-stat"><b>${conFolios?fmtS(t.folios):'—'}</b><span>Folios</span></div>
+        <div class="mx-year-stat"><b>${fmt(t.tps)}</b><span>Transferencias</span></div>
+      </div>
+      <div class="mx-year-go">Ver apartados →</div>
+    </button>`;
+  }).join('') + '</div>' +
+  (fallos.length
+    ? '<p class="mx-count" style="margin-top:14px">⚠ No respondió la matriz de ' +
+      fallos.map(f=>mxEsc(MX_SECCIONES[f.sc].corto.toLowerCase() + ' ' + f.y)).join(' ni la de ') +
+      '. Vuelve a cargar la página para reintentar.</p>'
+    : '');
+
+  box.querySelectorAll('.mx-year').forEach(b=>
+    b.addEventListener('click', ()=> mxShowSections(b.dataset.year)));
 }
 
 // ── Pantalla 1.5 · apartados del año ───────────────────
@@ -2400,11 +2495,9 @@ function mxShowSections(year){
   document.getElementById('mx-head-right').innerHTML =
     'Matriz ' + year + ' <span class="live"><span class="live-dot"></span>en vivo</span>';
 
-  const rows = mxCache[year] || [];
-  const t = mxTotals(rows);
-  const grupos = new Set(rows.map(r=>mxKey(r[MX_LEVELS[0].key])).filter(Boolean)).size;
-  // Un apartado sin matriz propia no puede mostrar cifras: deja los mismos
-  // cinco huecos con guión para que las dos tarjetas midan igual.
+  // Las cinco cifras son las de ese apartado, no las del año: cada matriz
+  // cuenta lo suyo. Un apartado sin matriz --o que no respondió-- deja los
+  // mismos cinco huecos con guión, para que las tarjetas midan igual.
   const stats = (vals) => `<div class="mx-year-stats">
           <div class="mx-year-stat"><b>${vals[0]}</b><span>Grupos</span></div>
           <div class="mx-year-stat"><b>${vals[1]}</b><span>Expedientes</span></div>
@@ -2415,60 +2508,83 @@ function mxShowSections(year){
 
   const tarjeta = (key, i) => {
     const sec = MX_SECCIONES[key];
-    const cifras = sec.pendiente
+    const rows = mxRows(key, year);
+    const hayMatriz = !!(MATRICES[key]||{})[year];
+    const vacio = !rows.length;                 // sin matriz, o sin respuesta
+    const t = mxTotals(rows);
+    const grupos = new Set(rows.map(r=>mxKey(r[sec.niveles[0].key])).filter(Boolean)).size;
+    const cifras = vacio
       ? stats(['—','—','—','—','—'])
-      : stats([fmt(grupos), fmt(t.exp), fmt(t.cajas), fmtS(t.folios), fmt(t.tps)]);
-    const nota = sec.pendiente ? sec.nota + ' · ' + year : MATRICES[year].sub;
-    return `<button class="mx-year${sec.pendiente?' is-soon':''}" style="--i:${i}" data-sec="${key}"
-        ${sec.pendiente?'aria-disabled="true"':''}>
+      : stats([fmt(grupos), fmt(t.exp), fmt(t.cajas),
+               mxTieneFolios(rows) ? fmtS(t.folios) : '—', fmt(t.tps)]);
+    const nota = vacio
+      ? (hayMatriz ? 'La matriz no respondió · ' + year
+                   : (sec.subBase || 'Transferencias primarias') + ' · ' + year)
+      : mxSub(key, year);
+    const pie = vacio ? (hayMatriz ? 'Sin datos por ahora' : 'En preparación') : 'Explorar →';
+    return `<button class="mx-year${vacio?' is-soon':''}" style="--i:${i}" data-sec="${key}"
+        ${vacio?'aria-disabled="true"':''}>
         <div class="mx-year-kicker">${mxEsc(sec.kicker)}</div>
         <div class="mx-year-title">${mxEsc(sec.titulo)}</div>
         <div class="mx-year-name">${mxEsc(nota)}</div>
         ${cifras}
-        <div class="mx-year-go${sec.pendiente?' is-soon':''}">${sec.pendiente?'En preparaci\u00f3n':'Explorar →'}</div>
+        <div class="mx-year-go${vacio?' is-soon':''}">${pie}</div>
       </button>`;
   };
 
   box.innerHTML = `<div class="mx-sections-nav">
       <button class="mx-btn relieve" id="mx-sections-back">← Volver a Matrices</button>
     </div>
-    <div class="mx-years">${tarjeta('ua',0)}${tarjeta('contratos',1)}</div>`;
+    <div class="mx-years">` +
+    Object.keys(MX_SECCIONES).map((k,i)=>tarjeta(k,i)).join('') + '</div>';
 
   box.querySelector('#mx-sections-back').addEventListener('click', mxShowPicker);
   box.querySelectorAll('.mx-year[data-sec]').forEach(b=>{
-    const sec = MX_SECCIONES[b.dataset.sec];
-    if (sec.pendiente) return;   // a propósito sin destino por ahora
+    if (!mxRows(b.dataset.sec, year).length) return;   // nada que explorar aún
     b.addEventListener('click', ()=> mxOpen(year, b.dataset.sec));
   });
 }
 
-async function mxLoad(year){
-  if (mxCache[year]) return mxCache[year];
-  const cfg = MATRICES[year];
-  const url = `https://docs.google.com/spreadsheets/d/${cfg.id}/gviz/tq?tqx=out:csv&gid=${cfg.gid}`;
+async function mxLoad(section, year){
+  const ck = mxCK(section, year);
+  if (mxCache[ck]) return mxCache[ck];
+  const cfg = MATRICES[section][year];
+  // Hoja compartida (id + gid) u hoja publicada como CSV (url): la misma
+  // lectura en vivo, cambia solo de dónde se pide.
+  const url = cfg.url ||
+    `https://docs.google.com/spreadsheets/d/${cfg.id}/gviz/tq?tqx=out:csv&gid=${cfg.gid}`;
   const res = await fetch(url);
-  if (!res.ok) throw new Error('HTTP ' + res.status + ' en matriz ' + year);
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' en matriz ' + section + ' ' + year);
   const raw = Papa.parse(await res.text(), { skipEmptyLines:false }).data;
-  mxCache[year] = mxParse(raw, year);
-  return mxCache[year];
+  mxCache[ck] = mxParse(raw, section, year);
+  return mxCache[ck];
 }
 
 // ── Pantalla 2 · explorador ───────────────────────────
 function mxOpen(year, section){
   mxState.year = year;
   mxState.section = section || 'ua';
-  mxState.rows = mxCache[year];
+  mxState.rows = mxRows(mxState.section, year);
   mxState.path = [];
   mxState.q = '';
   mxState.filters = {};
   mxState.detail = null;
   mxState.limit = MX_PAGE;
+  // Si esta matriz no registra folios, la gráfica no puede partir de esa
+  // medida: se cae a expedientes y el botón de folios no se ofrece.
+  mxState.conFolios = mxTieneFolios(mxState.rows);
+  if (!mxState.conFolios && mxChartMetrica === 'folios') mxChartMetrica = 'exp';
   document.getElementById('mx-picker').style.display = 'none';
   document.getElementById('mx-sections').style.display = 'none';
   document.getElementById('mx-explorer').style.display = 'block';
-  document.getElementById('mx-q').value = '';
+  const campoQ = document.getElementById('mx-q');
+  campoQ.value = '';
+  campoQ.title = mxState.section === 'contratos'
+    ? 'Busca en nombre del expediente, descripción, código de clasificación y contratista'
+    : 'Busca en nombre del expediente, descripción y código de clasificación';
   document.getElementById('mx-head-right').innerHTML =
-    'Matriz ' + year + ' <span class="live"><span class="live-dot"></span>en vivo</span>';
+    'Matriz ' + year + ' · ' + mxEsc((MX_SECCIONES[mxState.section]||MX_SECCIONES.ua).corto) +
+    ' <span class="live"><span class="live-dot"></span>en vivo</span>';
   mxRender();
   // Al abrir el apartado, el encabezado “Matrices” queda pegado a las barras:
   // desde ahí se alcanza a leer todo el explorador sin subir a mano.
@@ -2494,13 +2610,13 @@ function mxScope(exceptKey){
   });
 }
 
+// Cuatro selectores fijos en la barra; qué columna filtra cada uno lo decide
+// el apartado abierto (en contratos, el cuarto es Contratista en vez de Valor
+// documental, que ahí es siempre el mismo). La clave viaja en el dataset del
+// propio <select>, que es lo que lee el manejador del cambio.
 function mxFillSelects(){
-  const defs = [
-    ['mx-f-ua','ua','Todas las unidades'],
-    ['mx-f-area','area','Todas las áreas'],
-    ['mx-f-serie','serie','Todas las series'],
-    ['mx-f-valor','valor','Todos los valores']
-  ];
+  const defs = (MX_SECCIONES[mxState.section] || MX_SECCIONES.ua).filtros
+    .map(([key, all], i) => ['mx-f-' + (i+1), key, all]);
   for (const [id, key, all] of defs){
     const seen = new Map();
     for (const r of mxScope(key)){
@@ -2518,6 +2634,7 @@ function mxFillSelects(){
     // el filtro sigue activo y la pantalla vacía no tendría explicación.
     if (actual && !seen.has(actual)) opts.push([actual, { label:actual, n:0 }]);
     const sel = document.getElementById(id);
+    sel.dataset.key = key;
     sel.innerHTML = `<option value="">${all}</option>` +
       opts.map(([k,v])=>`<option value="${mxEsc(k)}">${mxEsc(trunc(v.label,34))} (${v.n})</option>`).join('');
     sel.value = actual;
@@ -2572,20 +2689,25 @@ function mxRender(){
 
   // KPIs del subconjunto actual. En las vistas de grupos se antepone cuántos
   // hay en este nivel; en la lista de expedientes ya no hay grupos que contar.
+  const niveles = mxNiveles();
   const depth = mxState.path.length;
-  const enNodos = !mxState.detail && depth < MX_LEVELS.length;
+  const enNodos = !mxState.detail && depth < niveles.length;
   let kpiGrupos = '';
   if (enNodos){
-    const lvKey = MX_LEVELS[depth].key;
+    const lvKey = niveles[depth].key;
     kpiGrupos = `<div class="mx-kpi"><b>${fmt(new Set(rows.map(r=>mxKey(r[lvKey])||'(SIN DATO)')).size)}</b><span>Grupos</span></div>`;
   }
   const kpis = document.getElementById('mx-kpis');
   kpis.style.gridTemplateColumns = `repeat(${enNodos?5:4},1fr)`;
+  // Folios: un 0 aquí se leería como "ninguno". Cuando la matriz no registra
+  // la columna, va un guión y el porqué en el título.
+  const kpiFolios = mxState.conFolios
+    ? `<div class="mx-kpi"><b>${fmt(t.folios)}</b><span>Folios</span></div>`
+    : `<div class="mx-kpi" title="Esta matriz no registra folios"><b>—</b><span>Folios</span></div>`;
   kpis.innerHTML = kpiGrupos +
     `<div class="mx-kpi"><b>${fmt(t.exp)}</b><span>Expedientes</span></div>
-     <div class="mx-kpi"><b>${fmt(t.cajas)}</b><span>Cajas</span></div>
-     <div class="mx-kpi"><b>${fmt(t.folios)}</b><span>Folios</span></div>
-     <div class="mx-kpi"><b>${fmt(t.tps)}</b><span>Transferencias</span></div>`;
+     <div class="mx-kpi"><b>${fmt(t.cajas)}</b><span>Cajas</span></div>` + kpiFolios +
+    `<div class="mx-kpi"><b>${fmt(t.tps)}</b><span>Transferencias</span></div>`;
 
   // En la ficha de un expediente no hay nivel que agrupar, así que tampoco
   // hay gráfica que imprimir. El botón no depende de que esté desplegada:
@@ -2601,12 +2723,12 @@ function mxRender(){
   const body = document.getElementById('mx-body');
   if (mxState.detail) { mxRenderDetail(body); return; }
 
-  if (depth < MX_LEVELS.length) mxRenderNodes(body, rows, depth);
+  if (depth < niveles.length) mxRenderNodes(body, rows, depth);
   else mxRenderTable(body, rows);
 }
 
 function mxRenderNodes(body, rows, depth){
-  const lv = MX_LEVELS[depth];
+  const lv = mxNiveles()[depth];
   const groups = new Map();
   for (const r of rows){
     const k = mxKey(r[lv.key]) || '(SIN DATO)';
@@ -2629,7 +2751,7 @@ function mxRenderNodes(body, rows, depth){
         <div class="mx-node-meta">
           <span><b>${fmt(g.t.exp)}</b> exp</span>
           <span><b>${fmt(g.t.cajas)}</b> cajas</span>
-          <span><b>${fmtS(g.t.folios)}</b> folios</span>
+          ${mxState.conFolios ? `<span><b>${fmtS(g.t.folios)}</b> folios</span>` : ''}
         </div>
       </button>`).join('') + '</div>';
 
@@ -2649,6 +2771,12 @@ function mxRenderNodes(body, rows, depth){
 
 function mxRenderTable(body, rows){
   const shown = rows.slice(0, mxState.limit);
+  // La última columna se adapta a la matriz: donde hay folios, folios; en
+  // contratos esa columna viene vacía, así que su lugar lo ocupa el
+  // contratista, que es el dato que ahí se busca.
+  const ultima = mxState.conFolios
+    ? { th:'<th class="num">Folios</th>', td:r=>`<td class="num">${fmt(r.folios)}</td>` }
+    : { th:'<th>Contratista</th>',        td:r=>`<td>${mxEsc(trunc(r.contratista,34))}</td>` };
   body.innerHTML =
     `<div class="mx-count">Expedientes · mostrando ${fmt(shown.length)} de ${fmt(rows.length)}</div>
     <div class="card" style="padding:10px 14px">
@@ -2656,7 +2784,7 @@ function mxRenderTable(body, rows){
         <table>
           <thead><tr>
             <th>Código</th><th>Expediente</th><th>Descripción</th>
-            <th class="num">Caja</th><th>Inicio</th><th>Cierre</th><th class="num">Folios</th>
+            <th class="num">Caja</th><th>Inicio</th><th>Cierre</th>${ultima.th}
           </tr></thead>
           <tbody>${shown.map(r=>`
             <tr class="mx-exp-row" data-i="${r.i}">
@@ -2666,7 +2794,7 @@ function mxRenderTable(body, rows){
               <td class="num">${mxEsc(r.caja)}</td>
               <td style="font-size:12px">${mxEsc(r.fini)}</td>
               <td style="font-size:12px">${mxEsc(r.fcierre)}</td>
-              <td class="num">${fmt(r.folios)}</td>
+              ${ultima.td(r)}
             </tr>`).join('')}
           </tbody>
         </table>
@@ -2704,6 +2832,7 @@ function mxRenderDetail(body){
       </div>
       <div class="mx-fields">
         ${f('Descripción', r.desc, true)}
+        ${r.contratista ? f('Contratista', r.contratista, true) : ''}
         ${f('Unidad Administrativa', r.ua)}
         ${f('Área Generadora', r.area)}
         ${f('Sección documental', r.seccion)}
@@ -2713,7 +2842,7 @@ function mxRenderDetail(body){
         ${f('No. secuencial', r.sec)}
         ${f('Fecha de inicio', r.fini)}
         ${f('Fecha de cierre', r.fcierre)}
-        ${f('Folios', fmt(r.folios))}
+        ${f('Folios', r.folios ? fmt(r.folios) : '')}
         ${f('Original', r.original)}
         ${f('Copia', r.copia)}
       </div>
@@ -2764,10 +2893,16 @@ let mxChartObj = null;
 // Qué agrupa la vista actual. En la lista de expedientes ya no hay nivel
 // de árbol, así que se agrupa por caja: es la división natural que sigue.
 function mxNivelGrafica(){
+  const niveles = mxNiveles();
   const d = mxState.path.length;
   if (mxState.detail) return null;
-  if (d < MX_LEVELS.length) return { clave:MX_LEVELS[d].key, titulo:MX_LEVELS[d].label };
+  if (d < niveles.length) return { clave:niveles[d].key, titulo:niveles[d].label };
   return { clave:'caja', titulo:'Caja', prefijo:'Caja ' };
+}
+
+// Medidas que esta matriz puede graficar: sin folios, no se ofrece folios.
+function mxMetricas(){
+  return MX_METRICAS.filter(m => m.k !== 'folios' || mxState.conFolios);
 }
 
 // `nivel.prefijo` nombra la etiqueta cuando el valor crudo es solo un numero
@@ -2855,7 +2990,7 @@ function mxPintaGrafica(rows){
           <div class="card-sub" style="margin-bottom:0">${datos.length} ${datos.length===1?'grupo':'grupos'} · ordenados de mayor a menor</div>
         </div>
         <div class="toggle-group" id="mx-chart-metrica">
-          ${MX_METRICAS.map(m=>`<button data-m="${m.k}"${m.k===mxChartMetrica?' class="active"':''}>${m.etiqueta}</button>`).join('')}
+          ${mxMetricas().map(m=>`<button data-m="${m.k}"${m.k===mxChartMetrica?' class="active"':''}>${m.etiqueta}</button>`).join('')}
         </div>
       </div>
       <div class="chart-wrap" id="mx-wrap"><canvas id="mx-canvas"></canvas></div>
@@ -2951,7 +3086,7 @@ function mxConfigGrafica(datos, metrica, ancho){
 
 // Nombre de archivo compartido por el CSV y el PDF: misma ruta, misma huella.
 function mxSlug(prefijo){
-  return [prefijo, mxState.year]
+  return [prefijo, mxState.section || 'ua', mxState.year]
     .concat(mxState.path.map(p=>mxKey(p.label).toLowerCase().replace(/\s+/g,'-').slice(0,28)))
     .join('_');
 }
@@ -3063,14 +3198,16 @@ async function mxArmaPDF(){
   tinta(TINTA); pdf.setFont('helvetica','bold'); pdf.setFontSize(11);
   pdf.text('GRÁFICA DE INVENTARIO', ANCHO - M, M + 3.5, {align:'right'});
   tinta(SUAVE); pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5);
-  pdf.text('Matriz ' + mxState.year + ' · generada el ' + hoy, ANCHO - M, M + 8, {align:'right'});
+  pdf.text('Matriz ' + mxState.year + ' · ' +
+           (MX_SECCIONES[mxState.section]||MX_SECCIONES.ua).corto.toLowerCase() +
+           ' · generada el ' + hoy, ANCHO - M, M + 8, {align:'right'});
 
   pdf.setDrawColor(61,51,42); pdf.setLineWidth(.5);
   pdf.line(M, M + 13, ANCHO - M, M + 13);
   let y = M + 19;
 
   // ── Alcance: de dónde salió esta gráfica y cuánto abarca ──
-  const par = MX_LEVELS.map((lv,i)=>[lv.label, mxState.path[i] ? mxState.path[i].label : 'Todas']);
+  const par = mxNiveles().map((lv,i)=>[lv.label, mxState.path[i] ? mxState.path[i].label : 'Todas']);
   const colW = UTIL / 2, etqW = 31;
   for (let i=0;i<par.length;i+=2){
     for (let j=0;j<2 && i+j<par.length;j++){
@@ -3128,7 +3265,10 @@ function mxExport(){
   const rows = mxFiltered();
   if (!rows.length) return;
   const cols = [
-    ['No. Sec.','sec'],['No. de Transferencia','tp'],['Unidad Administrativa','ua'],
+    ['No. Sec.','sec'],['No. de Transferencia','tp'],
+    // Columna propia de la matriz de contratos: se exporta solo si la trae.
+    ...(rows.some(r=>r.contratista) ? [['Contratista','contratista']] : []),
+    ['Unidad Administrativa','ua'],
     ['Área Generadora','area'],['Sección','seccion'],['Serie Documental','serie'],
     ['Plazo trámite','plazoT'],['Plazo concentración','plazoC'],['Valor Documental','valor'],
     ['Total de cajas','totalCajas'],['Expedientes','expedientes'],['No. de caja','caja'],
@@ -3157,10 +3297,11 @@ function mxExport(){
       mxRender();
     }, 180);
   });
-  const binds = [['mx-f-ua','ua'],['mx-f-area','area'],['mx-f-serie','serie'],['mx-f-valor','valor']];
-  for (const [id,key] of binds){
+  for (const id of ['mx-f-1','mx-f-2','mx-f-3','mx-f-4']){
     document.getElementById(id).addEventListener('change', e=>{
-      mxState.filters[key] = e.target.value;
+      // Qué columna filtra este selector depende del apartado: la puso
+      // mxFillSelects en su dataset al llenarlo.
+      mxState.filters[e.target.dataset.key] = e.target.value;
       // Elegir en un filtro es navegar, no estrechar: se suelta la ruta del
       // árbol y la ficha abierta para que la selección mande sobre toda la
       // matriz. Si no, estando dentro de una rama la elección no tendría
