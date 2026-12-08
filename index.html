@@ -2398,25 +2398,19 @@ function conTransicion(cambio, alTerminar){
   t.updateCallbackDone.catch(()=>{});
 }
 
-// Al bajar un nivel, deja los KPIs, la ruta y el inicio del resultado justo
-// debajo de las barras pegajosas, en vez de brincar al tope de la página:
-// así se ve de inmediato qué información apareció y de dónde viene.
-function mxScrollToResults(){
-  const ancla = document.getElementById('mx-kpis');
-  if (!ancla) return;
-  const fijo = (document.querySelector('.topbar')?.offsetHeight || 0)
-             + (document.querySelector('.tab-bar-wrap')?.offsetHeight || 0);
-  const y = ancla.getBoundingClientRect().top + window.scrollY - fijo - 14;
-  window.scrollTo({ top:Math.max(0,y), behavior:'smooth' });
-}
-
-// Al entrar a un apartado el encuadre es otro: en vez de dejar los KPIs bajo
-// las barras, sube hasta el borde superior de la palabra “Matrices”, de modo
-// que el título, el buscador, los filtros, la ruta y el inicio de la lista
-// queden a la vista de una sola vez. Vale para cualquier año y apartado.
+// Encuadre único de Matrices: cada vez que la pantalla cambia --entrar a un
+// apartado, bajar a un grupo, abrir una ficha, filtrar, volver-- la página se
+// coloca en el borde superior de la palabra “Matrices”, pegada a las barras
+// fijas. Así el título, el buscador, los filtros, la ruta y el inicio del
+// resultado quedan a la vista de una sola vez y nunca hay que subir a mano.
+// Antes el encuadre al bajar de nivel se hacía sobre los KPIs, y el título
+// terminaba fuera de la pantalla.
 function mxScrollToHead(){
   const ancla = document.getElementById('mx-anchor');
-  if (!ancla) return;
+  // Si la pestaña Matrices no está a la vista --al cargar la página está
+  // oculta-- no hay nada que encuadrar: mover la página ahí sería un salto
+  // de la nada.
+  if (!ancla || !ancla.offsetParent) return;
   const fijo = (document.querySelector('.topbar')?.offsetHeight || 0)
              + (document.querySelector('.tab-bar-wrap')?.offsetHeight || 0);
   const y = ancla.getBoundingClientRect().top + window.scrollY - fijo - 12;
@@ -2480,6 +2474,7 @@ async function mxShowPicker(){
 
   box.querySelectorAll('.mx-year').forEach(b=>
     b.addEventListener('click', ()=> mxShowSections(b.dataset.year)));
+  mxScrollToHead();
 }
 
 // ── Pantalla 1.5 · apartados del año ───────────────────
@@ -2543,6 +2538,7 @@ function mxShowSections(year){
     if (!mxRows(b.dataset.sec, year).length) return;   // nada que explorar aún
     b.addEventListener('click', ()=> mxOpen(year, b.dataset.sec));
   });
+  mxScrollToHead();
 }
 
 async function mxLoad(section, year){
@@ -2586,8 +2582,6 @@ function mxOpen(year, section){
     'Matriz ' + year + ' · ' + mxEsc((MX_SECCIONES[mxState.section]||MX_SECCIONES.ua).corto) +
     ' <span class="live"><span class="live-dot"></span>en vivo</span>';
   mxRender();
-  // Al abrir el apartado, el encabezado “Matrices” queda pegado a las barras:
-  // desde ahí se alcanza a leer todo el explorador sin subir a mano.
   mxScrollToHead();
 }
 
@@ -2672,6 +2666,7 @@ function mxRender(){
         mxState.limit = MX_PAGE;
         mxRender();
       });
+      mxScrollToHead();
     });
   });
 
@@ -2764,7 +2759,7 @@ function mxRenderNodes(body, rows, depth){
       mxState.path.push({ key:b.dataset.k, label:b.dataset.label });
       mxState.limit = MX_PAGE;
       mxRender();
-      mxScrollToResults();
+      mxScrollToHead();
     });
   });
 }
@@ -2811,7 +2806,7 @@ function mxRenderTable(body, rows){
         mxState.detail = mxState.rows[+tr.dataset.i];
         mxRender();
       });
-      mxScrollToResults();
+      mxScrollToHead();
     });
   });
   const more = document.getElementById('mx-more');
@@ -2863,13 +2858,18 @@ function mxRenderDetail(body){
 // Sube un escalón: del detalle a la lista, de un nivel al anterior y, desde la
 // raíz del apartado, de vuelta a los apartados del año.
 function mxBack(){
-  if (mxState.detail){ conTransicion(()=>{ mxState.detail = null; mxRender(); }); return; }
+  if (mxState.detail){
+    conTransicion(()=>{ mxState.detail = null; mxRender(); });
+    mxScrollToHead();
+    return;
+  }
   if (mxState.path.length){
     conTransicion(()=>{
       mxState.path.pop();
       mxState.limit = MX_PAGE;
       mxRender();
     });
+    mxScrollToHead();
     return;
   }
   mxShowSections(mxState.year);
@@ -3310,7 +3310,7 @@ function mxExport(){
       mxState.detail = null;
       mxState.limit = MX_PAGE;
       mxRender();
-      mxScrollToResults();
+      mxScrollToHead();
     });
   }
   document.getElementById('mx-clear').addEventListener('click', ()=>{
@@ -3320,6 +3320,7 @@ function mxExport(){
     mxState.limit = MX_PAGE;
     document.getElementById('mx-q').value = '';
     mxRender();
+    mxScrollToHead();
   });
   document.getElementById('mx-export').addEventListener('click', mxExport);
   document.getElementById('mx-pdf').addEventListener('click', mxGraficaPDF);
