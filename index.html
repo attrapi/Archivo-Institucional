@@ -2229,11 +2229,14 @@ const MX_ANIOS = ['2025', '2026'];
 
 // Apartados de cada año. Un año no abre el explorador de golpe: primero se
 // elige de qué tipo de transferencia primaria se quiere ver el inventario.
-// Cada apartado baja por sus propios niveles y ofrece sus propios filtros:
-// la matriz de contratos trae una columna más, Contratista, que es justo por
-// donde se busca un contrato; en cambio su serie documental es casi siempre
-// "CONTROL DE CONTRATOS", así que ahí no vale como escalón y se queda como
-// filtro. El resto de la interfaz es idéntico en los dos.
+// Cada apartado baja por sus propios niveles y ofrece sus propios filtros.
+// Contratos se divide por contratista, no por direcciones: lo que se busca en
+// esa matriz es de qué contratista es el expediente, así que el primer reparto
+// son los contratistas y de ahí se baja a sus transferencias. La unidad, el
+// área y la serie siguen a la mano como filtros y en la ficha de cada
+// expediente; como escalones no servían: la serie es casi siempre "CONTROL DE
+// CONTRATOS" y las direcciones son dos o tres para toda la matriz.
+// El resto de la interfaz es idéntico en los dos apartados.
 const MX_SECCIONES = {
   ua: {
     kicker:'Transferencias primarias de las',
@@ -2258,8 +2261,6 @@ const MX_SECCIONES = {
     corto:'Contratos',
     subBase:'Transferencias primarias de contratos',
     niveles:[
-      {key:'ua',          label:'Unidad Administrativa'},
-      {key:'area',        label:'Área Generadora'},
       {key:'contratista', label:'Contratista'},
       {key:'tp',          label:'Transferencia'}
     ],
@@ -2405,7 +2406,12 @@ function conTransicion(cambio, alTerminar){
 // resultado quedan a la vista de una sola vez y nunca hay que subir a mano.
 // Antes el encuadre al bajar de nivel se hacía sobre los KPIs, y el título
 // terminaba fuera de la pantalla.
-function mxScrollToHead(){
+// `alInstante` para los movimientos que van dentro de una View Transition:
+// ahí el encuadre tiene que quedar hecho ANTES de que el navegador capture la
+// pantalla nueva. Si se deja suave, el cruce corre primero, el navegador ancla
+// la vista a lo que ya estaba --y la página se queda abajo, sin el título--,
+// que es justo lo que pasaba al Volver y al usar las migas de pan.
+function mxScrollToHead(alInstante){
   const ancla = document.getElementById('mx-anchor');
   // Si la pestaña Matrices no está a la vista --al cargar la página está
   // oculta-- no hay nada que encuadrar: mover la página ahí sería un salto
@@ -2414,7 +2420,7 @@ function mxScrollToHead(){
   const fijo = (document.querySelector('.topbar')?.offsetHeight || 0)
              + (document.querySelector('.tab-bar-wrap')?.offsetHeight || 0);
   const y = ancla.getBoundingClientRect().top + window.scrollY - fijo - 12;
-  window.scrollTo({ top:Math.max(0,y), behavior:'smooth' });
+  window.scrollTo({ top:Math.max(0,y), behavior:alInstante ? 'auto' : 'smooth' });
 }
 
 // ── Pantalla 1 · tarjetas por año ─────────────────────
@@ -2665,8 +2671,8 @@ function mxRender(){
         mxState.detail = null;
         mxState.limit = MX_PAGE;
         mxRender();
+        mxScrollToHead(true);
       });
-      mxScrollToHead();
     });
   });
 
@@ -2722,6 +2728,10 @@ function mxRender(){
   else mxRenderTable(body, rows);
 }
 
+// Los nombres de contratista llegan a 177 caracteres --razones sociales con
+// participación conjunta--. Se recortan en la tarjeta, con el nombre completo
+// en el título al pasar el cursor, para que una tarjeta larga no estire de
+// alto a toda su fila.
 function mxRenderNodes(body, rows, depth){
   const lv = mxNiveles()[depth];
   const groups = new Map();
@@ -2741,7 +2751,7 @@ function mxRenderNodes(body, rows, depth){
     `<div class="mx-count">${lv.label} · ${list.length} ${list.length===1?'grupo':'grupos'}</div>` +
     '<div class="mx-nodes">' + list.map((g,i)=>`
       <button class="mx-node" style="--i:${Math.min(i,9)}" data-k="${mxEsc(g.k)}" data-label="${mxEsc(g.label)}">
-        <div class="mx-node-name">${mxEsc(g.label)}</div>
+        <div class="mx-node-name" title="${mxEsc(g.label)}">${mxEsc(trunc(g.label,116))}</div>
         <div class="mx-node-bar"><i style="width:${Math.max(3,(g.t.exp/max)*100)}%"></i></div>
         <div class="mx-node-meta">
           <span><b>${fmt(g.t.exp)}</b> exp</span>
@@ -2805,8 +2815,8 @@ function mxRenderTable(body, rows){
       conTransicion(()=>{
         mxState.detail = mxState.rows[+tr.dataset.i];
         mxRender();
+        mxScrollToHead(true);
       });
-      mxScrollToHead();
     });
   });
   const more = document.getElementById('mx-more');
@@ -2859,8 +2869,7 @@ function mxRenderDetail(body){
 // raíz del apartado, de vuelta a los apartados del año.
 function mxBack(){
   if (mxState.detail){
-    conTransicion(()=>{ mxState.detail = null; mxRender(); });
-    mxScrollToHead();
+    conTransicion(()=>{ mxState.detail = null; mxRender(); mxScrollToHead(true); });
     return;
   }
   if (mxState.path.length){
@@ -2868,8 +2877,8 @@ function mxBack(){
       mxState.path.pop();
       mxState.limit = MX_PAGE;
       mxRender();
+      mxScrollToHead(true);
     });
-    mxScrollToHead();
     return;
   }
   mxShowSections(mxState.year);
