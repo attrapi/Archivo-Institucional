@@ -2209,6 +2209,10 @@ const MATRICES = {
     }
   },
   contratos: {
+    '2022': {
+      url:'https://docs.google.com/spreadsheets/d/e/2PACX-1vQY3v7UpTqrvQerShcbsIPZrJX2aWodBZqXoTOujG7ApRQws0r9UM3RgUz9YNdbwA/pub?gid=1217328851&single=true&output=csv',
+      alias:{}
+    },
     '2025': {
       url:'https://docs.google.com/spreadsheets/d/e/2PACX-1vSmM9IvkIr-e6Sh_x9gxxpeY9vkq7rEFyk2EE-faOFDS3rGUEVHm_cw8Gfvj4rSrg/pub?gid=38026936&single=true&output=csv',
       alias:{}
@@ -2224,8 +2228,10 @@ const MATRICES = {
   }
 };
 
-// Años con matriz, en el orden en que se muestran.
-const MX_ANIOS = ['2025', '2026'];
+// Años con matriz, en el orden en que se muestran. 2022 abre la lista: por
+// ahora solo trae el apartado de contratos --sus unidades administrativas
+// llegarán después y basta con sumarlas arriba, en MATRICES.ua.
+const MX_ANIOS = ['2022', '2025', '2026'];
 
 // Apartados de cada año. Un año no abre el explorador de golpe: primero se
 // elige de qué tipo de transferencia primaria se quiere ver el inventario.
