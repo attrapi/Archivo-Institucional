@@ -196,6 +196,18 @@ tr.total-row:hover td{background:var(--ink-soft)}
   box-shadow:0 4px 0 var(--border-s),0 6px 14px rgba(26,22,18,.07)}
 .mx-year.is-soon .mx-year-title{color:var(--ink)}
 .mx-year-go.is-soon{color:var(--ink-muted);font-weight:500}
+/* Selector de año: la lista crece con cada matriz que se suma, así que sus
+   tarjetas van más compactas y en tres columnas para que todos los años
+   quepan de una sola pantalla y se comparen sin bajar. Solo aquí: las de la
+   pantalla de apartados son dos y conservan su tamaño. */
+#mx-picker .mx-years{grid-template-columns:repeat(3,1fr);gap:14px;max-width:none}
+#mx-picker .mx-year{padding:15px 17px}
+#mx-picker .mx-year-num{font-size:32px}
+#mx-picker .mx-year-name{font-size:9px;margin-top:5px;line-height:1.4}
+#mx-picker .mx-year-stats{gap:8px;margin-top:11px;padding-top:9px}
+#mx-picker .mx-year-stat b{font-size:13px}
+#mx-picker .mx-year-stat span{font-size:8px;margin-top:2px}
+#mx-picker .mx-year-go{margin-top:11px;font-size:11px}
 .mx-sections-nav{display:flex;justify-content:flex-end;margin-bottom:16px;padding-bottom:3px}
 
 .mx-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:10px;padding:10px 12px;background:var(--bg-w);border:1px solid var(--border);border-radius:6px}
@@ -378,6 +390,11 @@ tr.mx-exp-row{cursor:pointer}
   .mx-nodes{grid-template-columns:1fr}
   .mx-year-stats{grid-template-columns:repeat(3,1fr);gap:14px 12px}
 }
+/* Tres columnas de años necesitan ~1130px: por debajo de eso las cinco
+   cifras ya no caben a lo ancho de la tarjeta y se saldrían del cuadro.
+   Ahí el selector baja a dos columnas y la pantalla se desplaza, que es
+   preferible a recortar las etiquetas. */
+@media(max-width:1180px){ #mx-picker .mx-years{grid-template-columns:1fr 1fr} }
 /* En pantallas angostas la tabla sí necesita desplazarse a lo ancho. Ahí el
    revelado por scroll se desactiva solo: su línea de tiempo deja de avanzar
    y las filas se muestran normales. */
