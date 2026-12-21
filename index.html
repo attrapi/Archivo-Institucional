@@ -2528,9 +2528,14 @@ function mxShowSections(year){
   document.getElementById('mx-head-right').innerHTML =
     'Matriz ' + year + ' <span class="live"><span class="live-dot"></span>en vivo</span>';
 
+  // El año solo ofrece los apartados que ya tienen matriz. Los que no la
+  // tienen --las unidades administrativas de 2022, 2023 y 2024-- ni se
+  // anuncian: aparecerán solos el día que se agregue su hoja en MATRICES.
+  const apartados = Object.keys(MX_SECCIONES).filter(k => (MATRICES[k]||{})[year]);
+
   // Las cinco cifras son las de ese apartado, no las del año: cada matriz
-  // cuenta lo suyo. Un apartado sin matriz --o que no respondió-- deja los
-  // mismos cinco huecos con guión, para que las tarjetas midan igual.
+  // cuenta lo suyo. Un apartado cuya matriz no respondió deja los mismos
+  // cinco huecos con guión, para que las tarjetas midan igual.
   const stats = (vals) => `<div class="mx-year-stats">
           <div class="mx-year-stat"><b>${vals[0]}</b><span>Grupos</span></div>
           <div class="mx-year-stat"><b>${vals[1]}</b><span>Expedientes</span></div>
@@ -2542,19 +2547,15 @@ function mxShowSections(year){
   const tarjeta = (key, i) => {
     const sec = MX_SECCIONES[key];
     const rows = mxRows(key, year);
-    const hayMatriz = !!(MATRICES[key]||{})[year];
-    const vacio = !rows.length;                 // sin matriz, o sin respuesta
+    const vacio = !rows.length;                 // la hoja no respondió
     const t = mxTotals(rows);
     const grupos = new Set(rows.map(r=>mxKey(r[sec.niveles[0].key])).filter(Boolean)).size;
     const cifras = vacio
       ? stats(['—','—','—','—','—'])
       : stats([fmt(grupos), fmt(t.exp), fmt(t.cajas),
                mxTieneFolios(rows) ? fmtS(t.folios) : '—', fmt(t.tps)]);
-    const nota = vacio
-      ? (hayMatriz ? 'La matriz no respondió · ' + year
-                   : (sec.subBase || 'Transferencias primarias') + ' · ' + year)
-      : mxSub(key, year);
-    const pie = vacio ? (hayMatriz ? 'Sin datos por ahora' : 'En preparación') : 'Explorar →';
+    const nota = vacio ? 'La matriz no respondió · ' + year : mxSub(key, year);
+    const pie  = vacio ? 'Sin datos por ahora' : 'Explorar →';
     return `<button class="mx-year${vacio?' is-soon':''}" style="--i:${i}" data-sec="${key}"
         ${vacio?'aria-disabled="true"':''}>
         <div class="mx-year-kicker">${mxEsc(sec.kicker)}</div>
@@ -2569,7 +2570,7 @@ function mxShowSections(year){
       <button class="mx-btn relieve" id="mx-sections-back">← Volver a Matrices</button>
     </div>
     <div class="mx-years">` +
-    Object.keys(MX_SECCIONES).map((k,i)=>tarjeta(k,i)).join('') + '</div>';
+    apartados.map((k,i)=>tarjeta(k,i)).join('') + '</div>';
 
   box.querySelector('#mx-sections-back').addEventListener('click', mxShowPicker);
   box.querySelectorAll('.mx-year[data-sec]').forEach(b=>{
