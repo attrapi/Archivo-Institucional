@@ -1,0 +1,564 @@
+/* Estilos de ATTRAPI · Archivo de Concentración.
+   Una sola hoja para las dos páginas del sitio: el tablero (index.html)
+   y el explorador de Matrices (matrices.html). Un cambio aquí llega a
+   las dos; por eso vive aparte y no incrustada en cada archivo. */
+
+:root {
+  --bg:#faf7f2; --bg-e:#fff; --bg-w:#f4efe5;
+  --border:#e6dfd0; --border-s:#d4cab3;
+  --ink:#1a1612; --ink-soft:#4a4036; --ink-muted:#8a7f70;
+  --accent:#b8410e; --accent-soft:#f5e3da;
+  --navy:#1d3557; --gold:#c8932b; --sage:#6b8e5a; --mauve:#8b5a7c;
+  --sh-sm:0 1px 2px rgba(26,22,18,.04);
+  --sh-md:0 4px 12px rgba(26,22,18,.06);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(ellipse 80% 40% at 50% -10%,rgba(184,65,14,.04),transparent),radial-gradient(ellipse 60% 30% at 100% 100%,rgba(29,53,87,.03),transparent)}
+
+/* LOADER */
+#loader{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink-muted);font-size:13px;transition:opacity .4s}
+#loader.hidden{opacity:0;pointer-events:none}
+.ring{width:34px;height:34px;border:2px solid var(--border-s);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-steps{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:11px}
+.loader-step{display:flex;align-items:center;gap:8px;color:var(--ink-muted)}
+.loader-step.done{color:var(--sage)}
+.loader-step.done::before{content:'✓'}
+.loader-step:not(.done)::before{content:'○'}
+
+/* TOPBAR */
+.topbar{border-bottom:1px solid var(--border);background:#ffffff;position:sticky;top:0;z-index:100}
+.topbar-inner{max-width:1400px;margin:0 auto;padding:16px 40px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:36px;height:36px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:600;font-size:19px;border-radius:2px}
+.brand-text{font-family:'Fraunces',serif;font-size:30px;font-weight:500;letter-spacing:.04em;line-height:1;color:var(--ink);padding-left:14px;border-left:2px solid var(--accent)}
+.brand-text small{display:block;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.16em;margin-top:6px}
+/* Segunda línea: misma familia, un escalón por debajo en peso y color para
+   que se lea como dependencia de la primera y no compita con ella. */
+/* Itálica real, no inclinada por el navegador: por eso el enlace de fuentes
+   carga la variante 1,600 de DM Sans. */
+.brand-text small.brand-sub{font-size:10px;font-weight:600;font-style:italic;color:var(--accent);letter-spacing:.14em;margin-top:3px}
+.nav-tabs{display:flex;gap:2px}
+.nav-tabs button{background:none;border:none;font-family:inherit;font-size:13px;font-weight:500;color:var(--ink-soft);padding:7px 13px;border-radius:6px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.nav-tabs button:hover{background:var(--bg-w);color:var(--ink)}
+.nav-tabs button.active{background:var(--ink);color:var(--bg)}
+.last-upd{font-size:10px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.06em;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+
+/* LIVE BADGE */
+.live{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--sage);border:1px solid rgba(107,142,90,.3);background:rgba(107,142,90,.08);padding:2px 7px;border-radius:3px;margin-left:8px;vertical-align:middle}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--sage);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* HERO — compacto, una sola línea */
+.hero{max-width:1400px;margin:0 auto;padding:20px 40px 16px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.hero h1{font-family:'Fraunces',serif;font-size:clamp(20px,2.2vw,28px);font-weight:400;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.hero h1 em{font-style:italic;font-weight:300;color:var(--accent)}
+.hero-tag{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-muted)}
+.hero-desc{font-size:12px;color:var(--ink-muted);max-width:420px}
+.hero-desc strong{color:var(--ink-soft);font-weight:600}
+
+/* KPIs — solo en pestaña Resumen */
+.kpis-wrap{
+  background:var(--bg);
+  border-bottom:2px solid var(--border-s);
+  padding:12px 40px 0;
+  max-width:100%;
+}
+.kpis-inner{max-width:1400px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:4px 4px 0 0;overflow:hidden}
+.kpi{background:var(--bg-e);padding:14px 18px;transition:background .2s}
+.kpi:hover{background:var(--bg-w)}
+.kpi-label{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-muted);margin-bottom:4px}
+.kpi-value{font-family:'Fraunces',serif;font-size:26px;font-weight:400;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+.kpi-value sup{font-size:11px;color:var(--ink-muted);font-weight:400;margin-left:2px;vertical-align:top;top:.45em;position:relative}
+.kpi-meta{font-size:10px;color:var(--ink-muted);margin-top:4px}
+.kpi-meta span{color:var(--accent);font-weight:500}
+
+/* TAB BAR — pegada justo debajo del topbar.
+   --topbar-h la mide el JS: con un valor fijo la barra se metía detrás del
+   topbar y se cortaban las letras del menú. */
+.tab-bar-wrap{
+  position:sticky;top:var(--topbar-h,80px);z-index:89;
+  background:var(--bg-e);
+  border-bottom:1px solid var(--border);
+  box-shadow:0 2px 8px rgba(26,22,18,.06);
+}
+.tab-bar{max-width:1400px;margin:0 auto;padding:0 40px;display:flex;gap:0}
+.tab-bar button{
+  background:none;border:none;border-bottom:2px solid transparent;
+  margin-bottom:-1px;
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  color:var(--ink-muted);padding:12px 18px;
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.tab-bar button:hover{color:var(--ink)}
+.tab-bar button.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+
+
+/* SECTIONS */
+section.panel{max-width:1400px;margin:0 auto 52px;padding:0 40px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px;gap:16px;border-bottom:1px solid var(--border);padding-bottom:16px}
+.sec-title{font-family:'Fraunces',serif;font-size:26px;font-weight:500;letter-spacing:-.015em}
+.sec-sub{font-size:11px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.08em}
+
+.toggle-group{display:inline-flex;background:var(--bg-w);border:1px solid var(--border);border-radius:6px;padding:3px;gap:2px}
+.toggle-group button{background:none;border:none;font-family:inherit;font-size:12px;font-weight:500;color:var(--ink-soft);padding:5px 12px;border-radius:4px;cursor:pointer;transition:all .2s}
+.toggle-group button.active{background:var(--bg-e);color:var(--ink);box-shadow:var(--sh-sm)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1.4fr;gap:20px}
+.grid-2-eq{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+
+.card{background:var(--bg-e);border:1px solid var(--border);border-radius:4px;padding:26px;box-shadow:var(--sh-sm)}
+.card-title{font-family:'Fraunces',serif;font-size:17px;font-weight:500;margin-bottom:5px}
+.card-sub{font-size:11px;color:var(--ink-muted);margin-bottom:20px;text-transform:uppercase;letter-spacing:.06em}
+.chart-wrap{position:relative;height:300px}
+.chart-wrap.tall{height:400px}
+.chart-wrap.short{height:220px}
+.chart-wrap.xs{height:160px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-muted);padding:11px 13px;border-bottom:1px solid var(--border-s);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--ink)}
+th.sorted{color:var(--accent)}
+th.num,td.num{text-align:right;font-family:'JetBrains Mono',monospace;font-feature-settings:"tnum"}
+td{padding:12px 13px;border-bottom:1px solid var(--border);color:var(--ink-soft);vertical-align:middle}
+td.bold{color:var(--ink);font-weight:600}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg-w)}
+tr.total-row td{background:var(--ink);color:var(--bg);font-weight:600;border-bottom:none;font-family:'JetBrains Mono',monospace}
+tr.total-row:hover td{background:var(--ink-soft)}
+.badge{display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:3px}
+.badge.propio{background:var(--accent-soft);color:var(--accent)}
+.badge.prestado{background:#e8eef5;color:var(--navy)}
+.badge.listo{background:rgba(107,142,90,.15);color:var(--sage)}
+.badge.proceso{background:var(--accent-soft);color:var(--accent)}
+
+/* TS · cohort timeline */
+.ts-row{display:grid;grid-template-columns:90px 1fr 130px;gap:14px;align-items:center}
+.ts-row-year{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--ink)}
+.ts-row-bar{position:relative;height:22px;background:var(--bg-w);border:1px solid var(--border);border-radius:3px;overflow:hidden}
+.ts-row-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c8932b,#b8410e);border-radius:2px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.ts-row-fill.ready{background:linear-gradient(90deg,#6b8e5a,#9bbf8a)}
+.ts-row-pct{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--ink);text-shadow:0 0 4px rgba(255,255,255,.6)}
+.ts-row-info{font-size:11px;color:var(--ink-muted);text-align:right;line-height:1.3}
+.ts-row-info strong{color:var(--ink-soft);font-family:'JetBrains Mono',monospace}
+
+.search-box{background:var(--bg-w);border:1px solid var(--border);border-radius:6px;padding:9px 13px;font-family:inherit;font-size:13px;color:var(--ink);width:230px;transition:all .2s;outline:none}
+.search-box::placeholder{color:var(--ink-muted)}
+.search-box:focus{background:var(--bg-e);border-color:var(--ink-muted)}
+
+.tbl-wrap{overflow-x:auto;margin-top:16px}
+
+
+/* ═══ MATRICES · explorador ═══ */
+.mx-years{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1000px;padding-bottom:6px}
+/* Mismo relieve que el botón Volver: canto inferior sólido que se hunde al
+   presionar, para que las tarjetas se lean como opciones y no como cuadros. */
+.mx-year{background:var(--bg-e);border:1px solid var(--border);border-radius:5px;padding:28px 30px;cursor:pointer;text-align:left;font-family:inherit;
+  box-shadow:0 4px 0 var(--border-s),0 6px 14px rgba(26,22,18,.07);
+  transition:border-color .18s,transform .1s,box-shadow .1s}
+.mx-year:hover{border-color:var(--accent);transform:translateY(-2px);
+  box-shadow:0 6px 0 var(--accent),0 10px 20px rgba(184,65,14,.18)}
+.mx-year:active{transform:translateY(4px);
+  box-shadow:0 0 0 var(--border-s),0 2px 5px rgba(26,22,18,.12)}
+.mx-year-num{font-family:'Fraunces',serif;font-size:46px;font-weight:500;line-height:1;color:var(--accent);letter-spacing:-.02em}
+.mx-year-name{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-muted);margin-top:10px;line-height:1.5}
+.mx-year-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.mx-year-stat b{display:block;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;color:var(--ink)}
+.mx-year-stat span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted);margin-top:4px;line-height:1.35}
+.mx-year-go{margin-top:18px;font-size:12px;font-weight:600;color:var(--accent)}
+/* Pantalla intermedia: mismas tarjetas, pero el titular es un nombre y no un
+   año. El antetítulo lleva la parte común ("Transferencias primarias") para
+   que el nombre propio quede en el renglón grande. */
+.mx-year-kicker{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-muted);margin-bottom:8px}
+.mx-year-title{font-family:'Fraunces',serif;font-size:27px;font-weight:500;line-height:1.15;color:var(--accent);letter-spacing:-.01em}
+/* Apartado aún sin matriz cargada: conserva el relieve y el lugar en la
+   retícula, pero no responde al clic ni promete un destino. */
+.mx-year.is-soon{cursor:default}
+.mx-year.is-soon:hover{border-color:var(--border);transform:none;
+  box-shadow:0 4px 0 var(--border-s),0 6px 14px rgba(26,22,18,.07)}
+.mx-year.is-soon:active{transform:none;
+  box-shadow:0 4px 0 var(--border-s),0 6px 14px rgba(26,22,18,.07)}
+.mx-year.is-soon .mx-year-title{color:var(--ink)}
+.mx-year-go.is-soon{color:var(--ink-muted);font-weight:500}
+/* Selector de año: la lista crece con cada matriz que se suma, así que sus
+   tarjetas van más compactas y en tres columnas para que todos los años
+   quepan de una sola pantalla y se comparen sin bajar. Solo aquí: las de la
+   pantalla de apartados son dos y conservan su tamaño. */
+#mx-picker .mx-years{grid-template-columns:repeat(3,1fr);gap:14px;max-width:none}
+#mx-picker .mx-year{padding:15px 17px}
+#mx-picker .mx-year-num{font-size:32px}
+#mx-picker .mx-year-name{font-size:9px;margin-top:5px;line-height:1.4}
+#mx-picker .mx-year-stats{gap:8px;margin-top:11px;padding-top:9px}
+#mx-picker .mx-year-stat b{font-size:13px}
+#mx-picker .mx-year-stat span{font-size:8px;margin-top:2px}
+#mx-picker .mx-year-go{margin-top:11px;font-size:11px}
+.mx-sections-nav{display:flex;justify-content:flex-end;margin-bottom:16px;padding-bottom:3px}
+/* Lado derecho del encabezado de Matrices: la matriz abierta y el botón de
+   compartir, alineados al margen derecho. */
+.mx-head-side{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.mx-head-side #mx-compartir[hidden]{display:none}
+
+.mx-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:10px;padding:10px 12px;background:var(--bg-w);border:1px solid var(--border);border-radius:6px}
+.mx-nav{display:flex;justify-content:flex-end;gap:10px;margin-bottom:18px;padding-bottom:3px}
+.mx-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+/* Reserva de recorrido: en niveles con pocas tarjetas la página quedaba tan
+   corta que el ajuste de scroll no alcanzaba a subir los KPIs bajo las barras,
+   y cada vista aterrizaba a distinta altura. Con min-height el espacio solo
+   aparece cuando el contenido es corto; si es largo, no agrega nada. */
+#mx-body{min-block-size:46vh}
+/* Volver: relieve con borde inferior sólido que se hunde al presionar */
+.mx-btn.relieve{background:var(--accent);border-color:#8a300a;color:#fff;font-weight:600;
+  box-shadow:0 3px 0 #8a300a,0 5px 12px rgba(184,65,14,.28);
+  transition:background .18s,color .18s,border-color .18s,transform .08s,box-shadow .08s}
+.mx-btn.relieve:hover{background:var(--bg-e);color:var(--accent);border-color:var(--accent);
+  box-shadow:0 3px 0 var(--accent),0 5px 12px rgba(184,65,14,.22)}
+.mx-btn.relieve:active{transform:translateY(3px);
+  box-shadow:0 0 0 #8a300a,0 1px 4px rgba(184,65,14,.2)}
+.mx-crumb{background:none;border:none;font-family:inherit;font-size:12px;color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px;transition:background .2s}
+.mx-crumb:hover{background:var(--accent-soft)}
+.mx-crumb.current{color:var(--ink);font-weight:600;cursor:default}
+.mx-crumb.current:hover{background:none}
+.mx-sep{color:var(--ink-muted);font-size:11px}
+
+/* Todo en un renglón: el buscador toma un ancho fijo modesto, los cuatro
+   selectores se reparten en partes iguales lo que sobre, y los botones no
+   se encogen. min-width:0 es lo que permite que los select cedan ancho. */
+.mx-toolbar{display:flex;flex-wrap:nowrap;gap:9px;align-items:center;margin-bottom:18px}
+.mx-toolbar .search-box{flex:0 0 200px;width:auto;min-width:0}
+/* Ancho fijo y modesto: sin tope, cada select se estira hasta su opción más
+   larga y deja un hueco enorme junto a "Todas las…". Los botones se empujan
+   al extremo, así el aire sobrante queda entre grupos y no dentro de ellos. */
+.mx-toolbar .mx-select{flex:0 1 178px;min-width:0;max-width:178px}
+.mx-toolbar .mx-actions{flex:none;margin-left:auto}
+/* En pantallas angostas no cabe en un renglón: ahí sí se permite el salto.
+   El umbral subió de 1180 a 1320 al entrar el tercer botón de acciones. */
+@media(max-width:1320px){
+  .mx-toolbar{flex-wrap:wrap}
+  .mx-toolbar .search-box{flex:1 1 100%}
+  .mx-toolbar .mx-select{flex:1 1 170px;max-width:none}
+  .mx-toolbar .mx-actions{margin-left:0}
+}
+/* Limpiar y Exportar van juntos: sueltos, al angostarse los selectores uno
+   subía de renglón y el otro se quedaba abajo. */
+.mx-actions{display:flex;gap:10px;align-items:center}
+.mx-select{background:var(--bg-w);border:1px solid var(--border);border-radius:6px;padding:9px 11px;font-family:inherit;font-size:12px;color:var(--ink);outline:none;max-width:250px;cursor:pointer;transition:all .2s}
+.mx-select:focus{background:var(--bg-e);border-color:var(--ink-muted)}
+.mx-btn{background:var(--bg-w);border:1px solid var(--border);border-radius:6px;padding:9px 14px;font-family:inherit;font-size:12px;font-weight:500;color:var(--ink-soft);cursor:pointer;transition:all .2s}
+.mx-btn:hover{background:var(--bg-e);border-color:var(--border-s);color:var(--ink)}
+.mx-btn:disabled{opacity:.45;cursor:not-allowed}
+.mx-btn:disabled:hover{background:var(--bg-w);border-color:var(--border);color:var(--ink-soft)}
+.mx-btn.relieve:disabled:hover{background:var(--accent);border-color:#8a300a;color:#fff}
+
+.mx-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.mx-kpi{background:var(--bg-e);border:1px solid var(--border);border-radius:4px;padding:16px 20px;box-shadow:var(--sh-sm)}
+.mx-kpi b{display:block;font-family:'Fraunces',serif;font-size:27px;font-weight:500;line-height:1;color:var(--ink)}
+.mx-kpi span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-muted);margin-top:7px}
+
+.mx-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;padding-bottom:6px}
+.mx-node{background:var(--bg-e);border:1px solid var(--border);border-radius:5px;padding:18px 20px;cursor:pointer;text-align:left;font-family:inherit;display:flex;flex-direction:column;gap:13px;
+  box-shadow:0 4px 0 var(--border-s),0 6px 14px rgba(26,22,18,.07);
+  transition:border-color .18s,transform .1s,box-shadow .1s}
+.mx-node:hover{border-color:var(--accent);transform:translateY(-2px);
+  box-shadow:0 6px 0 var(--accent),0 10px 20px rgba(184,65,14,.18)}
+.mx-node:active{transform:translateY(4px);
+  box-shadow:0 0 0 var(--border-s),0 2px 5px rgba(26,22,18,.12)}
+.mx-node-name{font-size:13px;font-weight:600;color:var(--ink);line-height:1.4}
+.mx-node-meta{display:flex;gap:18px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-muted);margin-top:auto}
+.mx-node-meta b{color:var(--ink-soft);font-weight:600}
+.mx-node-bar{height:3px;background:var(--bg-w);border-radius:2px;overflow:hidden}
+.mx-node-bar i{display:block;height:100%;background:linear-gradient(90deg,#c8932b,#b8410e);border-radius:2px}
+
+.mx-more{display:flex;justify-content:center;margin-top:18px}
+.mx-count{font-size:11px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px}
+tr.mx-exp-row{cursor:pointer}
+
+.mx-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.mx-detail-title{font-family:'Fraunces',serif;font-size:21px;font-weight:500;line-height:1.3;color:var(--ink)}
+.mx-detail-code{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);margin-top:6px}
+.mx-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px 26px}
+.mx-field span{display:block;font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-muted);margin-bottom:5px}
+.mx-field b{display:block;font-size:13px;font-weight:500;color:var(--ink);line-height:1.45}
+.mx-field.wide{grid-column:1/-1}
+.mx-spin{display:flex;align-items:center;justify-content:center;gap:12px;padding:3rem;color:var(--ink-muted);font-size:13px}
+
+
+/* ═══ MATRICES · piloto de CSS moderno ═══════════════════════════════
+   Cuatro funciones nativas del navegador, sin librerías. Las cuatro
+   degradan solas: donde no haya soporte, el contenido aparece igual,
+   solo que sin animación. Todo se apaga con prefers-reduced-motion.   */
+
+/* Permite animar alturas 'auto' en el acordeón (<details>). */
+:root{interpolate-size:allow-keywords}
+
+@media (prefers-reduced-motion: no-preference){
+
+  /* 1 · @starting-style — las tarjetas entran desde abajo al renderizarse.
+     Se usa la propiedad 'translate' y no 'transform' para no pelearse con
+     el relieve del hover, que sí usa transform. */
+  .mx-year{--paso:170ms}   /* solo son dos: el escalón debe notarse */
+  .mx-node{--paso:70ms}    /* pueden ser veinte: paso corto o se arrastra */
+  .mx-year,.mx-node{
+    opacity:1;translate:0 0;
+    transition:border-color .18s,transform .1s,box-shadow .1s,
+               opacity .42s ease,translate .52s cubic-bezier(.22,1,.36,1);
+    transition-delay:0s,0s,0s,
+                     calc(var(--i,0)*var(--paso,70ms)),
+                     calc(var(--i,0)*var(--paso,70ms));
+  }
+  @starting-style{
+    .mx-year,.mx-node{opacity:0;translate:0 26px}
+  }
+
+  /* 2 · View Transitions — al cambiar de nivel, las tres zonas que cambian
+     se cruzan en lugar de saltar. El resto de la página no se anima. */
+  ::view-transition-old(root),::view-transition-new(root){animation:none}
+  ::view-transition-old(mx-body){animation:mxFadeOut .18s ease both}
+  ::view-transition-new(mx-body){animation:mxFadeIn .30s cubic-bezier(.22,1,.36,1) both}
+  ::view-transition-old(mx-kpis),::view-transition-old(mx-crumbs){animation:mxFadeOut .14s ease both}
+  ::view-transition-new(mx-kpis),::view-transition-new(mx-crumbs){animation:mxFadeIn .22s ease both}
+  @keyframes mxFadeOut{to{opacity:0;translate:0 -8px}}
+  @keyframes mxFadeIn{from{opacity:0;translate:0 12px}}
+
+  /* 3 · scroll-driven animations — en listas largas de expedientes cada
+     fila se revela sola al entrar en pantalla, sin JavaScript. */
+  @supports (animation-timeline: view()){
+    /* view() ancla la línea de tiempo al contenedor con scroll más cercano.
+       .tbl-wrap trae overflow-x:auto, lo que vuelve 'auto' también el eje
+       vertical: se convertía en ese contenedor, nunca se desplazaba y la
+       línea de tiempo quedaba en null, o sea la animación jamás corría.
+       Sin overflow aquí, la referencia pasa a ser el scroll de la página. */
+    #mx-body .tbl-wrap{overflow:visible}
+
+    .mx-exp-row{
+      animation:mxRowIn linear both;
+      animation-timeline:view();
+      /* 'entry' abarca solo el alto de la fila (44px): el fundido ocurría en
+         29 px de scroll, imperceptible. 'cover' mide contra la pantalla
+         entera, así el revelado toma ~130 px de desplazamiento y se ve. */
+      animation-range:cover 0% cover 18%;
+    }
+    @keyframes mxRowIn{from{opacity:0;translate:0 28px}to{opacity:1;translate:0 0}}
+  }
+}
+
+/* Zonas que participan en la transición de vista. Fuera de la media query
+   para que el nombre exista siempre; sin movimiento solo hace un corte. */
+#mx-kpis{view-transition-name:mx-kpis}
+#mx-crumbs{view-transition-name:mx-crumbs}
+#mx-body{view-transition-name:mx-body}
+
+/* 4 · <details> — acordeón nativo para los campos de control del
+   expediente, que son secundarios y llenaban la ficha de ruido. */
+.mx-acc{margin-top:24px;padding-top:18px;border-top:1px solid var(--border)}
+.mx-acc summary{
+  display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;
+  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--accent);padding:4px 0;
+}
+.mx-acc summary::-webkit-details-marker{display:none}
+.mx-acc summary::before{
+  content:'';width:7px;height:7px;flex:none;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  rotate:-45deg;translate:0 -2px;transition:rotate .25s ease,translate .25s ease;
+}
+.mx-acc[open] summary::before{rotate:45deg;translate:0 -1px}
+.mx-acc summary:hover{color:var(--ink)}
+.mx-acc .mx-fields{padding-top:18px}
+@media (prefers-reduced-motion: no-preference){
+  .mx-acc::details-content{
+    block-size:0;overflow:hidden;opacity:0;
+    transition:block-size .32s cubic-bezier(.22,1,.36,1),opacity .26s ease,
+               content-visibility .32s allow-discrete;
+  }
+  .mx-acc[open]::details-content{block-size:auto;opacity:1}
+}
+
+@media(max-width:860px){
+  .mx-years,.mx-kpis{grid-template-columns:1fr 1fr}
+  .mx-nodes{grid-template-columns:1fr}
+  .mx-year-stats{grid-template-columns:repeat(3,1fr);gap:14px 12px}
+}
+/* Tres columnas de años necesitan ~1130px: por debajo de eso las cinco
+   cifras ya no caben a lo ancho de la tarjeta y se saldrían del cuadro.
+   Ahí el selector baja a dos columnas y la pantalla se desplaza, que es
+   preferible a recortar las etiquetas. */
+@media(max-width:1180px){ #mx-picker .mx-years{grid-template-columns:1fr 1fr} }
+/* En pantallas angostas la tabla sí necesita desplazarse a lo ancho. Ahí el
+   revelado por scroll se desactiva solo: su línea de tiempo deja de avanzar
+   y las filas se muestran normales. */
+@media(max-width:1100px){ #mx-body .tbl-wrap{overflow-x:auto} }
+
+/* TABS */
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:3rem;color:var(--ink-muted);font-size:13px}
+
+/* FOOTER */
+footer{max-width:1400px;margin:60px auto 0;padding:36px 40px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:20px;font-size:11px;color:var(--ink-muted);content-visibility:auto;contain-intrinsic-size:1px 320px}
+.foot-img{width:100%;height:auto;display:block;content-visibility:auto;contain-intrinsic-size:1400px 220px}
+.foot-row{display:flex;justify-content:center;align-items:center;gap:20px;width:100%;text-align:center}
+.foot-brand{font-family:'Fraunces',serif;font-size:14px;color:var(--ink-soft)}
+
+/* PROYECTADO DOS · skyline moderno */
+.proy-skyline{
+  position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
+  gap:14px;align-items:end;height:480px;padding:24px 8px 0;
+  background:
+    linear-gradient(180deg,rgba(184,65,14,.025) 0%,rgba(184,65,14,0) 60%),
+    repeating-linear-gradient(0deg,transparent 0,transparent 47px,rgba(26,22,18,.04) 47px,rgba(26,22,18,.04) 48px);
+  border-radius:6px;
+}
+.proy-col{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px}
+.proy-col .proy-delta{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  display:inline-flex;align-items:center;gap:4px;
+  font:700 11px 'JetBrains Mono',monospace;letter-spacing:.02em;
+  padding:4px 9px;border-radius:999px;border:1px solid var(--border-s);
+  background:var(--bg-e);color:var(--sage);white-space:nowrap;box-shadow:var(--sh-sm);
+  z-index:3;
+}
+.proy-col .proy-delta.flat{color:var(--ink-muted)}
+.proy-col .proy-value{
+  font:600 16px 'Fraunces',serif;color:var(--ink);letter-spacing:-.01em;line-height:1;
+  margin-bottom:6px;z-index:2;
+}
+.proy-col .proy-value sup{font:500 10px 'DM Sans',sans-serif;color:var(--ink-muted);margin-left:2px}
+.proy-col .proy-bar{
+  position:relative;width:74%;max-width:120px;
+  background:linear-gradient(180deg,#d97757 0%,#b8410e 55%,#8a300a 100%);
+  border-radius:6px 6px 0 0;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),0 8px 22px -10px rgba(184,65,14,.55);
+  transition:height 1.1s cubic-bezier(.4,0,.2,1);
+  overflow:hidden;
+}
+.proy-col .proy-bar::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:8px;
+  background:linear-gradient(180deg,rgba(255,255,255,.45),transparent);
+}
+.proy-col .proy-bar::after{
+  content:"";position:absolute;inset:0;
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0,rgba(255,255,255,.07) 1px,transparent 1px,transparent 18px);
+  pointer-events:none;
+}
+.proy-col.is-existencia .proy-bar{
+  background:linear-gradient(180deg,#a59a82 0%,#6e6452 100%);
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),0 6px 18px -10px rgba(110,100,82,.55);
+}
+.proy-col .proy-year{
+  font:700 12px 'JetBrains Mono',monospace;color:var(--ink);
+  letter-spacing:.04em;padding:8px 0 4px;border-top:2px dashed var(--border-s);
+  width:100%;text-align:center;margin-top:10px;
+}
+.proy-col.is-existencia .proy-year{color:var(--ink-muted);border-top-color:var(--ink-muted)}
+.proy-col .proy-tick{
+  position:absolute;left:50%;bottom:30px;width:1px;height:calc(100% - 30px);
+  border-left:1.5px dashed rgba(184,65,14,.35);transform:translateX(-50%);
+  pointer-events:none;z-index:1;
+}
+.proy-col.is-existencia .proy-tick{border-left-color:rgba(110,100,82,.35)}
+
+/* TANK CARDS */
+.tank-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px;margin-bottom:20px}
+.tank-card{background:var(--bg-e);border:1px solid var(--border);border-radius:4px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:var(--sh-sm)}
+.tank-name{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink);text-align:center}
+.tank-wrap{width:52px;height:120px;border:2px solid var(--border);border-radius:4px;background:var(--bg-w);position:relative;overflow:hidden}
+.tank-fill{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top,#b8410e,#d97757);border-radius:2px;transition:height 1.2s cubic-bezier(.4,0,.2,1)}
+.tank-fill.low{background:linear-gradient(to top,#6b8e5a,#9bbf8a)}
+.tank-fill.mid{background:linear-gradient(to top,#c8932b,#e8b96a)}
+.tank-fill.high{background:linear-gradient(to top,#b8410e,#d97757)}
+.tank-pct{font-family:'Fraunces',serif;font-size:22px;font-weight:400;color:var(--ink);line-height:1}
+.tank-pct span{font-family:'DM Sans',sans-serif;font-size:11px;color:var(--ink-muted)}
+.tank-meta{font-size:10px;color:var(--ink-muted);text-align:center;line-height:1.5}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.hero{grid-template-columns:1fr;gap:28px;padding:44px 20px 30px}.topbar-inner{padding:14px 20px;flex-wrap:wrap}.kpis{grid-template-columns:repeat(3,1fr)}.kpis-wrap{padding:0 20px 36px}section.panel{padding:0 20px}.grid-2,.grid-2-eq,.grid-3{grid-template-columns:1fr}.nav-tabs{order:3;width:100%;overflow-x:auto}footer{padding:24px 20px;flex-direction:column;gap:10px;text-align:center}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi-value{font-size:30px}.sec-head{flex-direction:column;align-items:flex-start;gap:12px}}
+
+/* MODO REPORTE: imprime sólo la pestaña Resumen en una hoja, sin el menú */
+
+/* ═══ MOVIMIENTO EN TODA LA PÁGINA ═══════════════════════════════════
+   Mismo tratamiento que Matrices, extendido a las demás pestañas:
+   los KPIs y las tarjetas entran escalonados, y cambiar de pestaña
+   cruza en vez de cortar.                                             */
+
+@media (prefers-reduced-motion: no-preference){
+
+  /* Entrada escalonada. El índice --i lo reparte el JS por pestaña; al
+     pasar de display:none a visible, @starting-style vuelve a disparar,
+     así que la entrada se repite cada vez que abres la pestaña. */
+  /* Dos pestañas quedan fuera a propósito:
+     · Resumen, porque alimenta el reporte PDF. html2canvas clona el DOM y en
+       el clon las tarjetas nacerían en opacidad 0. Excluirla elimina el
+       riesgo en vez de solo mitigarlo.
+     · Matrices, porque su tabla y su ficha se reconstruyen en cada repintado
+       y parpadearían con cada tecla del buscador. Esa pestaña ya tiene su
+       propio escalonado en .mx-node y .mx-year. */
+  .tab-panel:not(#tab-resumen):not(#tab-matrices) .card{
+    opacity:1;translate:0 0;
+    transition:opacity .42s ease,
+               translate .52s cubic-bezier(.22,1,.36,1);
+    transition-delay:calc(var(--i,0)*70ms);
+  }
+  @starting-style{
+    .tab-panel:not(#tab-resumen):not(#tab-matrices) .card{opacity:0;translate:0 22px}
+  }
+
+  /* Cruce al cambiar de pestaña. El nombre tab-content lo pone y lo quita
+     el JS durante el cambio; fuera de ese momento no existe. */
+  ::view-transition-old(tab-content){animation:mxFadeOut .16s ease both}
+  ::view-transition-new(tab-content){animation:mxFadeIn .28s cubic-bezier(.22,1,.36,1) both}
+}
+
+/* ── Blindaje de la impresión ─────────────────────────────────────────
+   El reporte PDF NO se protege aquí: la clase report-mode nunca llega a
+   aplicarse desde el JS. Su blindaje real vive en STYLE_OVERRIDE_CSS,
+   que sí se inyecta dentro de #pdf-report al generar la captura.       */
+@media print{
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .kpi,.card,.mx-node,.mx-year,.mx-exp-row{opacity:1 !important;translate:none !important}
+}
+
+body.report-mode .tab-bar-wrap,
+body.report-mode #btn-report{display:none !important}
+body.report-mode .tab-panel{display:none !important}
+body.report-mode #tab-resumen{display:block !important}
+
+@media print{
+  @page{size:A4 landscape;margin:6mm}
+  html,body{height:auto !important}
+  .tab-bar-wrap,#btn-report,#loader,header.topbar,footer,.hero{display:none !important}
+  .tab-panel{display:none !important}
+  #tab-resumen{display:block !important;page-break-after:avoid}
+  body{background:#fff;font-size:9px}
+  .kpis-wrap{padding:4px 16px 0 !important;border-bottom:1px solid var(--border-s) !important}
+  .kpis{gap:8px !important}
+  .kpi{padding:4px !important}
+  .kpi-label{font-size:8px !important}
+  .kpi-value{font-size:14px !important}
+  .kpi-meta{font-size:7px !important;margin-top:2px !important}
+  section.panel{padding:4px 16px !important}
+  .sec-head{margin:2px 0 4px !important}
+  .sec-title{font-size:12px !important}
+  .sec-sub{font-size:9px !important}
+  .grid-2{gap:6px !important;margin-bottom:6px !important}
+  .card{padding:6px !important;box-shadow:none !important;break-inside:avoid;page-break-inside:avoid}
+  .card-title{font-size:10px !important;margin-bottom:2px !important}
+  .card-sub{font-size:8px !important;margin-bottom:4px !important}
+  .chart-wrap,.chart-wrap.short{height:130px !important}
+  .tank-grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr)) !important;gap:4px !important;margin:0 !important}
+  .tank-card{padding:4px 2px !important;gap:2px !important}
+  .tank-name{font-size:7px !important}
+  .tank-wrap{width:24px !important;height:60px !important}
+  .tank-pct{font-size:12px !important}
+  .tank-pct span{font-size:7px !important}
+  .tank-meta{font-size:6px !important}
+  canvas{max-height:130px !important}
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matrices · Archivo de Concentración</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b8410e'/><text x='50' y='52' text-anchor='middle' dominant-baseline='central' font-family='Segoe UI,DM Sans,Arial,sans-serif' font-size='46' font-weight='700' letter-spacing='1' fill='%23ffffff'>SA</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+<!-- La página que se comparte con quien solo consulta matrices: el mismo
+     explorador del tablero, sin las demás pestañas. El explorador entero
+     --marcado y código-- viene de matrices.js, que es también el que usa el
+     tablero; aquí solo está el hueco donde se monta y el arranque. -->
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-text">ATTRAPI<small>Dirección de Procesos Administrativos de Construcción</small><small class="brand-sub">Subdirección de Archivo</small></div>
+    </div>
+  </div>
+</header>
+
+<div id="tab-content" style="padding-top:24px">
+  <div class="tab-panel active"><div id="mx-root"></div></div>
+</div>
+
+<footer>
+  <div class="foot-row">
+    <div class="foot-brand">ATTRAPI · Archivo de Concentración</div>
+  </div>
+</footer>
+
+<script src="comun.js"></script>
+<script src="matrices.js"></script>
+<script>
+// Chart.js se ajusta igual que en el tablero, con lo que usa la gráfica de
+// matrices: las cifras sobre la barra, las tipografías y el globo de ayuda.
+Chart.register(ChartDataLabels);
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size   = 12;
+Chart.defaults.color       = '#4a4036';
+Chart.defaults.borderColor = '#e6dfd0';
+Chart.defaults.plugins.tooltip.backgroundColor = '#1a1612';
+Chart.defaults.plugins.tooltip.titleFont = { family:"'Fraunces',serif", size:13, weight:'500' };
+Chart.defaults.plugins.tooltip.bodyFont  = { family:"'DM Sans',sans-serif", size:12 };
+Chart.defaults.plugins.tooltip.padding       = 11;
+Chart.defaults.plugins.tooltip.cornerRadius  = 4;
+Chart.defaults.plugins.tooltip.displayColors = false;
+Chart.defaults.set('plugins.datalabels', { display: false });
+
+// Aquí no hay pestañas que esperar: el explorador arranca con la página.
+mxInit();
+</script>
+</body>
+</html>
