@@ -3318,9 +3318,22 @@ function mxExport(){
     ['Fecha de inicio','fini'],['Fecha de cierre','fcierre'],['Original','original'],
     ['Copia','copia'],['Folios','folios']
   ];
+  // Excel interpreta el contenido del CSV aunque venga entrecomillado: la
+  // transferencia 07/2025 la abría como la fecha "jul-2025" y una caja
+  // "1-2" como "02-ene". Las columnas que son clave y no cantidad salen
+  // envueltas en ="…", que es como Excel y Sheets entienden "esto es texto,
+  // no lo conviertas"; así el archivo exportado se lee igual que en Drive.
+  // El resto de las columnas se deja tal cual para que las cifras sigan
+  // sirviendo para sumar.
+  const CLAVES = new Set(['tp','caja','codigo']);
   const q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
+  const qClave = v => {
+    const s = String(v??'');
+    return s === '' ? '""' : '"=""' + s.replace(/"/g,'""') + '"""';
+  };
+  const celda = (r,c) => (CLAVES.has(c[1]) ? qClave : q)(r[c[1]]);
   const csv = [cols.map(c=>q(c[0])).join(',')]
-    .concat(rows.map(r=>cols.map(c=>q(r[c[1]])).join(','))).join('\r\n');
+    .concat(rows.map(r=>cols.map(c=>celda(r,c)).join(','))).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8'}));
   a.download = mxSlug('matriz') + '.csv';
