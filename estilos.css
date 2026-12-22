@@ -85,10 +85,18 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
   border-bottom:1px solid var(--border);
   box-shadow:0 2px 8px rgba(26,22,18,.06);
 }
-.tab-bar{max-width:1400px;margin:0 auto;padding:0 40px;display:flex;gap:0}
+/* Las seis pestañas no caben en un teléfono y no se pueden apilar sin que la
+   barra se coma media pantalla: se deslizan a lo ancho. La barra de
+   desplazamiento se oculta --el borde cortado de la última pestaña ya avisa
+   que hay más-- y las pestañas no se encogen, para que ninguna quede con el
+   nombre partido. Antes la barra medía 840px fijos y era ella la que
+   empujaba toda la página a lo ancho, en cualquier pantalla menor. */
+.tab-bar{max-width:1400px;margin:0 auto;padding:0 40px;display:flex;gap:0;
+  overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.tab-bar::-webkit-scrollbar{display:none}
 .tab-bar button{
   background:none;border:none;border-bottom:2px solid transparent;
-  margin-bottom:-1px;
+  margin-bottom:-1px;flex:none;
   font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
   color:var(--ink-muted);padding:12px 18px;
   cursor:pointer;transition:all .2s;white-space:nowrap;
@@ -110,6 +118,16 @@ section.panel{max-width:1400px;margin:0 auto 52px;padding:0 40px}
 .grid-2{display:grid;grid-template-columns:1fr 1.4fr;gap:20px}
 .grid-2-eq{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+/* Estas dos estaban escritas dentro del HTML, donde ninguna media query las
+   alcanzaba: por eso en el teléfono se salían de la pantalla. */
+.grid-2-lado{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+/* Una celda de rejilla no se encoge por debajo de su contenido salvo que se
+   le diga. Un lienzo de gráfica mide 300px de nacimiento, así que en el
+   teléfono la columna se plantaba en 352px y sacaba la tarjeta de la
+   pantalla aunque la rejilla ya fuera de una sola columna. */
+.grid-2>*,.grid-2-eq>*,.grid-3>*,.grid-4>*,.grid-2-lado>*{min-width:0}
+.card canvas{max-width:100%}
 
 .card{background:var(--bg-e);border:1px solid var(--border);border-radius:4px;padding:26px;box-shadow:var(--sh-sm)}
 .card-title{font-family:'Fraunces',serif;font-size:17px;font-weight:500;margin-bottom:5px}
@@ -254,7 +272,10 @@ tr.total-row:hover td{background:var(--ink-soft)}
 .mx-btn:disabled:hover{background:var(--bg-w);border-color:var(--border);color:var(--ink-soft)}
 .mx-btn.relieve:disabled:hover{background:var(--accent);border-color:#8a300a;color:#fff}
 
-.mx-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+/* Las columnas las fija el explorador en --mx-cols (cuatro cifras, o cinco
+   cuando además muestra los grupos). Va por variable para que las pantallas
+   angostas puedan reducirlas más abajo. */
+.mx-kpis{display:grid;grid-template-columns:repeat(var(--mx-cols,4),1fr);gap:14px;margin-bottom:20px}
 .mx-kpi{background:var(--bg-e);border:1px solid var(--border);border-radius:4px;padding:16px 20px;box-shadow:var(--sh-sm)}
 .mx-kpi b{display:block;font-family:'Fraunces',serif;font-size:27px;font-weight:500;line-height:1;color:var(--ink)}
 .mx-kpi span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-muted);margin-top:7px}
@@ -478,9 +499,63 @@ footer{max-width:1400px;margin:60px auto 0;padding:36px 40px;border-top:1px soli
 .tank-pct span{font-family:'DM Sans',sans-serif;font-size:11px;color:var(--ink-muted)}
 .tank-meta{font-size:10px;color:var(--ink-muted);text-align:center;line-height:1.5}
 
-/* RESPONSIVE */
-@media(max-width:1100px){.hero{grid-template-columns:1fr;gap:28px;padding:44px 20px 30px}.topbar-inner{padding:14px 20px;flex-wrap:wrap}.kpis{grid-template-columns:repeat(3,1fr)}.kpis-wrap{padding:0 20px 36px}section.panel{padding:0 20px}.grid-2,.grid-2-eq,.grid-3{grid-template-columns:1fr}.nav-tabs{order:3;width:100%;overflow-x:auto}footer{padding:24px 20px;flex-direction:column;gap:10px;text-align:center}}
-@media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi-value{font-size:30px}.sec-head{flex-direction:column;align-items:flex-start;gap:12px}}
+/* ═══ RESPONSIVE ═══════════════════════════════════════════════════════
+   Tres escalones. Lo que se busca en todos es que nada se salga por la
+   derecha: en una pantalla angosta la página debe poder leerse bajando,
+   nunca moviéndola de lado. Lo único que se desplaza a lo ancho, a
+   propósito, son las tablas y la barra de pestañas, que no tienen otra
+   forma de caber sin volverse ilegibles. */
+
+/* Tableta y ventana a media pantalla: las rejillas de dos y tres columnas
+   se vuelven una sola, y los márgenes de 40px bajan a 20. */
+@media(max-width:1100px){
+  .hero{flex-direction:column;align-items:flex-start;gap:12px;padding:20px 20px 16px}
+  .topbar-inner{padding:14px 20px;flex-wrap:wrap}
+  .tab-bar{padding:0 20px}
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .kpis-wrap{padding:0 20px 36px}
+  section.panel{padding:0 20px}
+  .grid-2,.grid-2-eq,.grid-3,.grid-2-lado{grid-template-columns:1fr}
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  footer{padding:24px 20px;flex-direction:column;gap:10px;text-align:center}
+}
+
+/* Tableta chica y teléfono apaisado: las tarjetas de Matrices --año y
+   apartado-- pasan a una por renglón. A dos columnas no caben: cada una
+   necesita unos 315px para que quepan sus cinco cifras. */
+@media(max-width:860px){
+  .mx-years,#mx-picker .mx-years{grid-template-columns:1fr;max-width:none}
+  .mx-kpis{grid-template-columns:repeat(2,1fr)}
+  .mx-nodes{grid-template-columns:1fr}
+}
+
+/* Teléfono. El título deja de ir en un solo renglón --era otra cosa que se
+   salía-- y las cifras de las tarjetas se reparten en dos columnas, que a
+   tres quedaban muy apretadas. */
+@media(max-width:600px){
+  .hero h1{white-space:normal;line-height:1.15}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .kpi-value{font-size:30px}
+  .sec-head{flex-direction:column;align-items:flex-start;gap:12px}
+  .mx-head-side{width:100%;justify-content:space-between}
+  .grid-4{grid-template-columns:1fr}
+  .mx-year-stats,#mx-picker .mx-year-stats{grid-template-columns:repeat(2,1fr);gap:12px}
+  .mx-toolbar .mx-select{flex:1 1 100%;max-width:none}
+  .mx-actions{flex-wrap:wrap}
+  .mx-crumbs{padding:8px 10px}
+  .card{padding:18px}
+}
+
+/* Teléfono chico (320px, los iPhone viejos). Aquí ya no caben ni los tres
+   botones de acciones en dos renglones ni las cifras con su respiro: los
+   botones se reparten el ancho completo y todo se aprieta un poco. */
+@media(max-width:380px){
+  .mx-actions{width:100%}
+  .mx-actions .mx-btn{flex:1 1 auto}
+  .mx-kpis{gap:10px}
+  .mx-kpi{padding:14px}
+  .mx-year-stats,#mx-picker .mx-year-stats{gap:10px}
+}
 
 /* MODO REPORTE: imprime sólo la pestaña Resumen en una hoja, sin el menú */
 

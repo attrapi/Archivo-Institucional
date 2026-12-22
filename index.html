@@ -140,7 +140,7 @@
     </div>
 
     <!-- Ocupación por superficie (m²) -->
-    <div style="display:grid;grid-template-columns:1fr auto;gap:20px;margin-bottom:20px;align-items:start">
+    <div class="grid-2-lado" style="margin-bottom:20px">
       <div class="card">
         <div class="card-title">Ocupación por superficie · Bodegas</div>
         <div class="card-sub">Huella de cajas (0.175 m² c/u) vs. superficie disponible por espacio</div>
@@ -183,7 +183,7 @@
         <div class="sec-sub">Crecimiento estimado del acervo por obra ferroviaria</div>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+    <div class="grid-2-eq" style="margin-bottom:20px">
       <div class="card" style="padding:22px 26px">
         <div class="card-sub" style="margin-bottom:10px">Acumulado actual</div>
         <div style="font-family:'Fraunces',serif;font-size:38px;font-weight:500;line-height:1;letter-spacing:-.02em;color:var(--ink)" id="proy-kpi-entradas">—</div>
@@ -288,7 +288,7 @@
     </div>
 
     <!-- KPIs TS -->
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+    <div class="grid-4" style="margin-bottom:20px">
       <div class="card" style="padding:18px 22px">
         <div class="card-sub" style="margin-bottom:8px">Cajas listas para liberar</div>
         <div style="font-family:'Fraunces',serif;font-size:34px;font-weight:500;line-height:1;color:var(--sage)" id="ts-kpi-listas">—</div>
@@ -1361,6 +1361,12 @@ function initDashboard(D) {
       btn.classList.add('active');
       document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
       if (btn.dataset.tab === 'matrices') mxMuestra();
+      // En un teléfono las seis pestañas no caben y la barra se desliza: la
+      // recién elegida se centra, para que no quede cortada a la orilla.
+      const barra = btn.parentElement;
+      if (barra.scrollWidth > barra.clientWidth)
+        barra.scrollTo({ left: btn.offsetLeft - (barra.clientWidth - btn.offsetWidth)/2,
+                         behavior:'smooth' });
       window.scrollTo({top:0,behavior:'smooth'});
     });
   });

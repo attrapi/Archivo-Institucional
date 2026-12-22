@@ -603,7 +603,11 @@ function mxRender(){
     kpiGrupos = `<div class="mx-kpi"><b>${fmt(new Set(rows.map(r=>mxKey(r[lvKey])||'(SIN DATO)')).size)}</b><span>Grupos</span></div>`;
   }
   const kpis = document.getElementById('mx-kpis');
-  kpis.style.gridTemplateColumns = `repeat(${enNodos?5:4},1fr)`;
+  // Cuántas cifras van en el renglón: cinco cuando hay grupos, cuatro cuando
+  // no. Se dice con una variable y no escribiendo las columnas aquí, porque
+  // un estilo en línea le gana a la hoja y dejaba las cinco cifras apretadas
+  // --y fuera de la pantalla-- en un teléfono.
+  kpis.style.setProperty('--mx-cols', enNodos ? 5 : 4);
   // Folios: un 0 aquí se leería como "ninguno". Cuando la matriz no registra
   // la columna, va un guión y el porqué en el título.
   const kpiFolios = mxState.conFolios
